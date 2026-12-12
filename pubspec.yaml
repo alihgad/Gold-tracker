@@ -1,4 +1,4 @@
-﻿name: gold_tracker
+name: gold_tracker
 description: "Offline physical gold ledger for Egypt."
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 version: 1.0.0+1

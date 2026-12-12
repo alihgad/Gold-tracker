@@ -2,7 +2,7 @@
 
 ## Project state
 
-Partial Flutter app with Android/iOS scaffolds, bilingual resources, a verified pure Dart ledger and a SQLite persistence layer. T01–T12 and T14–T15 are complete. T13, T16 and T17 have implementation and host coverage with mobile evidence pending. Local commit `509ef23` locks the host SQLite test dependency. Persistence source and tests are in the working tree.
+Partial Flutter app with Android/iOS scaffolds, bilingual resources, a verified pure Dart ledger and a SQLite persistence layer. T01–T12 and T14–T15 are complete. T13, T16 and T17 have implementation and host coverage with mobile evidence pending. Local commit `47e857b` includes the persistence source, tests and Android Gradle fixes.
 
 ## Completed and verified
 
@@ -24,8 +24,8 @@ Start with AGENTS.md, MODEL_WORKFLOW.md, this file, IMPLEMENTATION_LOG.md, TASKS
 
 ## Blockers
 
-An isolated Gradle retry resolved the two missing Maven artifacts and reached Kotlin script compilation. The Android build then failed on unresolved `LibraryExtension` in `android_file_picker`. No Android device/emulator and no macOS/Xcode/iOS target were available. Mobile migration, rollback and relaunch evidence and provider approval remain open.
+The Android debug APK builds successfully with the project-level picker classpath and cross-drive Kotlin fixes and the corrected activity package declaration. An SM A576B running Android 17 (API 37) was detected earlier. The latest device checks found no connected Android target or configured emulator. Mobile migration, rollback and relaunch evidence and provider approval remain open. No macOS/Xcode/iOS target is available.
 
 ## Next session
 
-Run the mobile persistence integration suite once the Android build and a target are available, or on a supported iOS host and target. Then verify that a stopped and relaunched app reloads committed history and totals before closing T17.
+Run the mobile persistence integration suite when a supported Android target is connected. Then verify that a stopped and relaunched app reloads committed history and totals before closing T17.

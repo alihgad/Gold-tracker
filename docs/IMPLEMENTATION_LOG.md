@@ -66,3 +66,27 @@ This pass concerns Markdown only. The handoff comprises AGENTS, TASKS and 25 doc
 - Toolchain used Gradle 9.3.1, AGP 9.1.0, Kotlin 2.4.0, Android SDK 36 and Android Studio's JDK 25.0.3. App Java and Kotlin targets are 17. The root toolchain versions remain as supplied by the scaffold. [AGP compatibility](https://developer.android.com/build/releases/agp-9-1-0-release-notes), [Kotlin plugin compatibility](https://kotlinlang.org/docs/gradle-configure-project.html), [Gradle Java compatibility](https://docs.gradle.org/current/userguide/compatibility.html).
 - Formatting check passed, `flutter analyze --no-pub` reported no issues, and `flutter test --no-pub --reporter expanded` passed all 32 host tests.
 - `adb devices -l`, `flutter devices` and `flutter emulators` found no Android target. Temporary emulator provisioning did not produce a runnable emulator because archive downloads timed out. This Windows host has no iOS build toolchain. T13, T16 and T17 remain unchecked pending mobile migration, rollback and app-process relaunch evidence.
+
+## 2026-12-12 — Package identifier correction
+
+- Corrected the package name to `gold_tracker`, updated Dart package imports, and aligned the provisional Android namespace/application ID with the existing Kotlin package as `com.example.gold_tracker`. Updated the scaffold command in FILE_STRUCTURE.md to use a valid Dart project identifier. The iOS bundle ID remains provisional.
+- `flutter pub get --no-example` passed. `dart format lib test` completed with 0 files changed; `flutter analyze` reported no issues; `flutter test --reporter expanded` passed all 32 tests. `git diff --check` passed. No Android/iOS build was run.
+- No dependency constraints changed. Continue with T13 mobile verification when a supported device is available.
+
+## 2026-12-12 — Android Kotlin package fix
+
+- Corrected `MainActivity.kt` to declare `com.example.gold_tracker`, matching the Android namespace and Kotlin source path. The invalid `com.example.Gold tracker` declaration caused the compiler syntax errors at line 1.
+- `flutter build apk --debug --no-pub` succeeded. `flutter devices` detected SM A576B (`RKGL500DDPN`, Android 17 / API 37). The Gradle native-access warning was non-fatal. The app was not launched on-device in this verification.
+- Mobile persistence integration and relaunch checks remain open for T13, T16 and T17.
+
+## 2026-12-12 — Android verification recheck
+
+- Rebuilt with `flutter build apk --debug` from the current workspace. Gradle completed in 29.0 seconds and produced `build/app/outputs/flutter-apk/app-debug.apk`. The project-level Gradle fix is recorded in local commit `47e857b`.
+- Formatting check and `git diff --check` passed. `flutter analyze --no-pub` reported no issues and `flutter test --no-pub --reporter expanded` passed all 32 host tests.
+- Device checks still found no connected Android target or configured emulator. T13, T16 and T17 remain open for native migration, rollback and app-process relaunch evidence.
+
+## 2026-12-12 — Launcher logo
+
+- Used the GT monogram from `assets/logo.jpeg` to create a square `assets/launcher_icon.png`, then regenerated Android mipmap and iOS AppIcon assets. The original logo file is unchanged. No runtime dependency was added.
+- `flutter pub get --no-example` passed, `dart format lib test` completed with 0 files changed, `flutter analyze --no-pub` reported no issues, `flutter test --no-pub --reporter expanded` passed all 32 tests, and `flutter build apk --debug --no-pub` succeeded. `git diff --check` passed.
+- Android install verification was blocked because `RKGL500DDPN` disconnected and no Android target remained visible to `flutter devices`. iOS compilation is unavailable on Windows.

@@ -1,7 +1,7 @@
 # Project layout
 
 From repository root, only when pubspec.yaml and Flutter source are absent, run
-`flutter create --platforms=android,ios --org com.example --project-name Gold tracker --no-pub .`
+`flutter create --platforms=android,ios --org com.example --project-name gold_tracker --no-pub .`
 Preserve documentation and inspect generated identifiers on both platforms. Record them as provisional. Use flutter pub add for packages in ARCHITECTURE as needed, flutter_localizations from SDK, intl compatible with SDK, integration_test from SDK for device tests. Use url_launcher for required credit links. Keep generated platform files and pubspec.lock in Git. Exclude local SDK paths, keys, builds and user files.
 
 ```
