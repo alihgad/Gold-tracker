@@ -2,32 +2,30 @@
 
 ## Project state
 
-Gold Tracker contains partial Flutter work plus planning documentation. Android and iOS scaffolds, bilingual resources, and initial ledger/widget tests exist. Git was initialized during earlier work. Application tasks remain unchecked pending verification; file presence alone is not evidence. This session is planning-only and changed documentation only.
+Partial Flutter app with Android/iOS scaffolds, bilingual resources, a verified pure Dart ledger and a SQLite persistence layer. T01–T12 and T14–T15 are complete. T13, T16 and T17 have implementation and host coverage with mobile evidence pending. Local commit `509ef23` locks the host SQLite test dependency. Persistence source and tests are in the working tree.
 
-## Completed and verified tasks
+## Completed and verified
 
-No T01–T60 task is currently verified complete in TASKS.md. Historical environment notes report Flutter 3.47.7, Dart 3.13.5, Java 17, and Android SDK environment; initial doctor, tests, builds, device checks, and migrations remain unverified. Earlier provider observations and limitations are recorded in IMPLEMENTATION_LOG.md, but T32 remains open.
+- T01: Windows 11 26H2; Flutter stable 3.47.7 / Dart 3.13.5; Android SDK 36.0.0 and licenses accepted. `flutter doctor -v` recognizes Android. No Android device/emulator; iOS tooling is unavailable on Windows. Visual Studio is absent.
+- T02: Android namespace/application ID `com.example.gold_tracker`; iOS bundle ID `com.example.goldTracker`. Both are provisional.
+- T03: `flutter pub get --enforce-lockfile` passed; local commit includes `pubspec.lock`, scaffold and docs.
+- T04: `flutter gen-l10n` completed. English/Arabic smoke tests passed (2).
+- T05: Baseline formatting and analysis passed. All 8 baseline tests passed again at the start of the ledger slice.
+- T06–T12: Exact integer amounts and weighted-average replay, full and partial sales, signed and nullable valuation, and historical insert/edit/delete previews. Formatting passed, analysis reported no issues, and all 20 tests passed (18 financial and 2 widget).
+- T13–T17: Host SQLite exercised schema creation, foreign keys, downgrade refusal, typed UTC round trips, concurrent sales, and full rollback after reopening. Riverpod publishes committed state and retries failed opens. The same persistence cases are registered for the native mobile integration run. Formatting and analysis passed, and all 32 tests passed, including the 20 baseline tests.
 
-## Next actionable task
+## Next task and model
 
-T01 — inspect Git state, Flutter version, `flutter doctor -v`, devices, and Android licenses; record host blockers. This is for the next explicitly authorized implementation session.
-
-## Recommended model
-
-GPT-6 Luna, medium effort, for T01–T05 verification/foundation batch. Transfer ledger financial work to GPT-6.3 Astra at T06, with T07 assigned to GPT-6.2 Sol as listed in MODEL_ASSIGNMENTS.md.
+T13 — first outstanding mobile verification, followed by T16 and T17. GPT-6.2 Sol, high effort. After those gates, T18 is assigned to GPT-6 Luna, medium effort.
 
 ## Relevant references
 
-Read AGENTS.md, MODEL_WORKFLOW.md, TASKS.md, IMPLEMENTATION_PHASES.md, IMPLEMENTATION_LOG.md, and the selected task entries in TASK_DETAILS.md. Load task-specific minimum documents from MODEL_ASSIGNMENTS.md. Current planning additions: TOKEN_POLICY.md and MODEL_ASSIGNMENTS.md.
+Start with AGENTS.md, MODEL_WORKFLOW.md, this file, IMPLEMENTATION_LOG.md, TASKS.md and IMPLEMENTATION_PHASES.md. For mobile persistence verification load DATABASE.md, TEST_PLAN.md and the T13/T16/T17 sections of TASK_DETAILS.md.
 
 ## Blockers
 
-No confirmed baseline analysis/test/build or device evidence. Provider approval is unresolved; keep production adapters disabled until separate gates pass. iOS device/build evidence requires supported macOS/Xcode. Review provisional identifiers before release. Do not claim release readiness.
-
-## Latest verification
-
-Planning validation on 2026-12-12: read AGENTS.md, TASKS.md, MODEL_WORKFLOW.md, IMPLEMENTATION_PHASES.md, IMPLEMENTATION_LOG.md, TASK_DETAILS.md, TEST_PLAN.md, ACCEPTANCE.md, and SECURITY.md. Checklist spans T01–T60 with no checked IDs. No application files, packages, builds, tests, or Git state were changed in this planning session.
+An isolated Gradle retry resolved the two missing Maven artifacts and reached Kotlin script compilation. The Android build then failed on unresolved `LibraryExtension` in `android_file_picker`. No Android device/emulator and no macOS/Xcode/iOS target were available. Mobile migration, rollback and relaunch evidence and provider approval remain open.
 
 ## Next session
 
-Start with the minimal sequence in AGENTS.md and MODEL_WORKFLOW.md. Confirm current workspace evidence, then execute T01; do not infer prior task completion. Update TASKS and IMPLEMENTATION_LOG only when evidence supports it. Do not begin implementation without explicit authorization.
+Run the mobile persistence integration suite once the Android build and a target are available, or on a supported iOS host and target. Then verify that a stopped and relaunched app reloads committed history and totals before closing T17.

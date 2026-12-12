@@ -1,4 +1,4 @@
-# gold_tracker
+# Gold tracker
 
 A new Flutter project.
 

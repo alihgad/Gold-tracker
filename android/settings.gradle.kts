@@ -24,3 +24,27 @@ plugins {
 }
 
 include(":app")
+
+gradle.beforeProject {
+    if (path == ":android_file_picker") {
+        // The picker declares an older buildscript toolchain than the app.
+        // Keep its Kotlin DSL on the same AGP and Kotlin classpath.
+        buildscript.configurations.named("classpath") {
+            resolutionStrategy.force(
+                "com.android.tools.build:gradle:9.1.0",
+                "org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.0",
+            )
+        }
+    }
+}
+
+gradle.projectsEvaluated {
+    rootProject.subprojects {
+        // Kotlin's incremental cache cannot relativize plugin sources on another drive.
+        if (projectDir.toPath().root != rootProject.projectDir.toPath().root) {
+            tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+                incremental = false
+            }
+        }
+    }
+}

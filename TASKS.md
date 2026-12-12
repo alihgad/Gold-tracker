@@ -6,33 +6,33 @@ Use [individual task instructions](docs/TASK_DETAILS.md) and [workflow](docs/MOD
 
 Read [FILE_STRUCTURE](docs/FILE_STRUCTURE.md) and [test plan](docs/TEST_PLAN.md).
 
-- [ ] T01 Inspect git status, Flutter version, doctor -v, devices and Android licenses. Record host blockers.
-- [ ] T02 Verify Git and both platform scaffolds. Preserve existing files.
-- [ ] T03 Resolve compatible base packages and commit pubspec.lock locally with scaffold after checking staged paths.
-- [ ] T04 Verify the bilingual shell, generated translations and smoke tests.
-- [ ] T05 Configure linting and run baseline checks.
+- [x] T01 Inspect git status, Flutter version, doctor -v, devices and Android licenses. Record host blockers.
+- [x] T02 Verify Git and both platform scaffolds. Preserve existing files.
+- [x] T03 Resolve compatible base packages and commit pubspec.lock locally with scaffold after checking staged paths.
+- [x] T04 Verify the bilingual shell, generated translations and smoke tests.
+- [x] T05 Configure linting and run baseline checks.
 
 ## 2. Ledger
 
 Read [ARCHITECTURE](docs/ARCHITECTURE.md) and [test plan](docs/TEST_PLAN.md).
 
-- [ ] T06 Verify or complete exact decimal normalization and bounds.
-- [ ] T07 Implement immutable trade and position models plus stable sorting.
-- [ ] T08 Implement both entry modes with half-up rounding.
-- [ ] T09 Replay purchases and partial sales by karat.
-- [ ] T10 Add complete liquidation, repurchase and aggregate identities.
-- [ ] T11 Implement nullable valuation and percentages.
-- [ ] T12 Validate historical mutations and sale previews with acceptance examples 1–5.
+- [x] T06 Verify or complete exact decimal normalization and bounds.
+- [x] T07 Implement immutable trade and position models plus stable sorting.
+- [x] T08 Implement both entry modes with half-up rounding.
+- [x] T09 Replay purchases and partial sales by karat.
+- [x] T10 Add complete liquidation, repurchase and aggregate identities.
+- [x] T11 Implement nullable valuation and percentages.
+- [x] T12 Validate historical mutations and sale previews with acceptance examples 1–5.
 
 ## 3. Persistence
 
 Read [DATABASE](docs/DATABASE.md) and [test plan](docs/TEST_PLAN.md).
 
-- [ ] T13 Create schema v1 and migration test on empty database.
-- [ ] T14 Implement typed row codecs and UTC round trips.
-- [ ] T15 Implement serialized writes with transactional replay.
-- [ ] T16 Test rollback on edit, delete and simulated write failure.
-- [ ] T17 Expose committed history and totals through providers and verify relaunch.
+- [ ] T13 Create schema v1 and migration test on empty database. Host SQLite verified. Pending migration checks on a mobile target.
+- [x] T14 Implement typed row codecs and UTC round trips.
+- [x] T15 Implement serialized writes with transactional replay.
+- [ ] T16 Test rollback on edit, delete and simulated write failure. Host SQLite verified. Pending rollback checks on a mobile target.
+- [ ] T17 Expose committed history and totals through providers and verify relaunch. Host reopen and retry verified. Pending an app process relaunch on a mobile target.
 
 ## 4. Shell
 

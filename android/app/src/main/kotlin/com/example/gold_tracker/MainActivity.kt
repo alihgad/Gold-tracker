@@ -1,4 +1,4 @@
-package com.example.gold_tracker
+package com.example.Gold tracker
 
 import io.flutter.embedding.android.FlutterActivity
 

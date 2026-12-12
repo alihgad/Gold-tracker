@@ -3,12 +3,14 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 
 class GoldApp extends StatelessWidget {
-  const GoldApp({super.key, this.locale});
+  const GoldApp({super.key, this.locale, this.builder});
   final Locale? locale;
+  final TransitionBuilder? builder;
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
     locale: locale,
+    builder: builder,
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,

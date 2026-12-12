@@ -22,8 +22,9 @@ int parseAmount(String text, {required int decimals}) {
       return c == 0x66b ? 46 : c;
     }),
   );
-  if (!RegExp(r'^[0-9]+(?:\.[0-9]+)?$').hasMatch(normalized))
+  if (!RegExp(r'^[0-9]+(?:\.[0-9]+)?$').hasMatch(normalized)) {
     throw const FormatException();
+  }
   final parts = normalized.split('.');
   final fraction = parts.length == 1 ? '' : parts.last;
   if (fraction.length > decimals) throw const FormatException();
