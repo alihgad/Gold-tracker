@@ -47,7 +47,8 @@ void main() {
       final native = await db.open();
       expect((await native.query('gold_prices')).length, 3);
       expect((await native.query('portfolio_snapshots')).length, 1);
-      expect(await repo.store(set, active: () => true), isFalse);
+      // An identical batch is already durable, so callers may retain its ETag.
+      expect(await repo.store(set, active: () => true), isTrue);
       expect((await native.query('quote_sets')).length, 1);
     } finally {
       await db.close();
