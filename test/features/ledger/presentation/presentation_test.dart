@@ -3,13 +3,14 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gold_tracker/app/router.dart';
+import 'package:go_router/go_router.dart';
 import 'package:gold_tracker/core/database.dart';
 import 'package:gold_tracker/features/ledger/application/ledger_controller.dart';
 import 'package:gold_tracker/features/ledger/data/trade_repository.dart';
 import 'package:gold_tracker/features/ledger/data/trade_record.dart';
 import 'package:gold_tracker/features/ledger/domain/replay.dart';
 import 'package:gold_tracker/features/ledger/presentation/history.dart';
+import 'package:gold_tracker/features/ledger/presentation/trade_detail.dart';
 import 'package:gold_tracker/features/ledger/presentation/trade_form.dart';
 import 'package:gold_tracker/features/ledger/presentation/trade_ui.dart';
 import 'package:gold_tracker/features/portfolio/presentation/home.dart';
@@ -103,14 +104,16 @@ void main() {
   testWidgets(
     'purchase double tap commits once and exact total survives reopen',
     (tester) async {
-      final (container, database, directory) = await _realApp(tester);
+      final (container, database, directory, router) = await _realApp(tester);
       addTearDown(() async {
+        await tester.pumpWidget(const SizedBox.shrink());
+        router.dispose();
         container.dispose();
         await database.close();
         await directory.delete(recursive: true);
       });
-      await tester.tap(find.byKey(const ValueKey('new-buy')));
-      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('real-new-trade')));
+      await _pumpUntil(tester, find.byKey(const ValueKey('save-trade')));
       await tester.enterText(find.byKey(const ValueKey('trade-weight')), '5');
       await tester.enterText(
         find.byKey(const ValueKey('trade-amount')),
@@ -124,7 +127,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('save-trade')));
       await tester.tap(find.byKey(const ValueKey('save-trade')));
-      await tester.pumpAndSettle();
+      await _pumpUntil(tester, find.byKey(const ValueKey('real-new-trade')));
       final rows = await (await database.open()).query('transactions');
       expect(rows, hasLength(1));
       expect(rows.single['total_piastres'], 3250000);
@@ -180,15 +183,16 @@ void main() {
           clockProvider.overrideWithValue(() => 6000),
         ],
       );
+      final router = _tradeRouter();
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: _routerApp(container),
+          child: _routerApp(router),
         ),
       );
-      await tester.pumpAndSettle();
-      container.read(appRouterProvider).push('/transactions/1');
-      await tester.pumpAndSettle();
+      await _pumpUntil(tester, find.byKey(const ValueKey('real-new-trade')));
+      router.push('/transactions/1');
+      await _pumpUntil(tester, find.byTooltip('Delete'));
       await tester.tap(find.byTooltip('Delete'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cancel').last);
@@ -199,16 +203,17 @@ void main() {
       );
 
       await tester.tap(find.byTooltip('Edit'));
-      await tester.pumpAndSettle();
+      await _pumpUntil(tester, find.byKey(const ValueKey('save-trade')));
       await tester.tap(find.byKey(const ValueKey('karat-21')));
       await tester.tap(find.byKey(const ValueKey('save-trade')));
-      await tester.pumpAndSettle();
+      await _pumpUntil(tester, find.byTooltip('Edit'));
       final row = (await (await database.open()).query('transactions')).single;
       expect(row['id'], 1);
       expect(row['karat'], 21);
       expect(row['created_at_utc'], 5000);
       expect(row['updated_at_utc'], 6000);
       await tester.pumpWidget(const SizedBox.shrink());
+      router.dispose();
       container.dispose();
       await database.close();
       await directory.delete(recursive: true);
@@ -297,14 +302,57 @@ Widget _app(Widget child, {required List<TradeRecord> records}) {
   );
 }
 
-Widget _routerApp(ProviderContainer container) => MaterialApp.router(
+Widget _routerApp(GoRouter router) => MaterialApp.router(
   locale: const Locale('en'),
   supportedLocales: AppLocalizations.supportedLocales,
   localizationsDelegates: AppLocalizations.localizationsDelegates,
-  routerConfig: container.read(appRouterProvider),
+  routerConfig: router,
 );
 
-Future<(ProviderContainer, GoldDatabase, Directory)> _realApp(
+GoRouter _tradeRouter() => GoRouter(
+  initialLocation: '/test-home',
+  routes: [
+    GoRoute(
+      path: '/test-home',
+      builder: (context, state) => Scaffold(
+        body: Center(
+          child: FilledButton(
+            key: const ValueKey('real-new-trade'),
+            onPressed: () => context.push('/trade/new'),
+            child: const Text('New trade'),
+          ),
+        ),
+      ),
+    ),
+    GoRoute(
+      path: '/trade/new',
+      builder: (context, state) => const TradeFormPage(),
+    ),
+    GoRoute(
+      path: '/transactions/:id',
+      builder: (context, state) =>
+          TransactionDetailPage(transactionId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/trade/:id/edit',
+      builder: (context, state) =>
+          TradeFormPage(transactionId: state.pathParameters['id']),
+    ),
+    GoRoute(
+      path: '/transactions',
+      builder: (context, state) => const HistoryPage(),
+    ),
+  ],
+);
+
+Future<void> _pumpUntil(WidgetTester tester, Finder target) async {
+  for (var i = 0; i < 50 && target.evaluate().isEmpty; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+  expect(target, findsOneWidget);
+}
+
+Future<(ProviderContainer, GoldDatabase, Directory, GoRouter)> _realApp(
   WidgetTester tester,
 ) async {
   final directory = await Directory.systemTemp.createTemp('gold_trade_form_');
@@ -327,33 +375,12 @@ Future<(ProviderContainer, GoldDatabase, Directory)> _realApp(
       clockProvider.overrideWithValue(() => 5000),
     ],
   );
+  final router = _tradeRouter();
   await tester.pumpWidget(
-    UncontrolledProviderScope(
-      container: container,
-      child: MaterialApp(
-        locale: const Locale('en'),
-        supportedLocales: AppLocalizations.supportedLocales,
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        home: Scaffold(
-          body: Builder(
-            builder: (context) => Center(
-              child: FilledButton(
-                key: const ValueKey('real-new-trade'),
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const TradeFormPage(),
-                  ),
-                ),
-                child: const Text('New trade'),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
+    UncontrolledProviderScope(container: container, child: _routerApp(router)),
   );
-  await tester.pumpAndSettle();
-  return (container, database, directory);
+  await _pumpUntil(tester, find.byKey(const ValueKey('real-new-trade')));
+  return (container, database, directory, router);
 }
 
 TradeRecord _record(int id, Kind kind, int karat, int mg, int input, int at) =>

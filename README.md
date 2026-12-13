@@ -15,6 +15,10 @@ The project is still in progress. `TASKS.md` is the completion checklist. Host i
 
 Price feeds are currently disabled. Daleelak and Qintar are candidate sources with credit links in the UI, but provider rights, traffic limits, timestamp semantics and buy/sell direction have not all passed the approval gate. With no approved source, the app does not fetch live prices; valuation remains unavailable for held gold unless an eligible local quote is present.
 
+## Outstanding checklist gates
+
+The remaining open IDs in `TASKS.md` are T25–T31 (trade UI evidence and Android offline restart), T34–T35 (provider eligibility/approval), T38–T39 (Prices UI and disabled/failure states), T44–T47 (native lock lifecycle and device checks), T49–T59 (export/restore dependencies, transfer verification, full regression, accessibility, Android/iOS evidence and release review). Completed host implementation does not close dependent device, provider-rights or release evidence gates.
+
 ## Requirements
 
 - Flutter stable 3.47.7 and Dart 3.13.5 were used for the recorded host verification.

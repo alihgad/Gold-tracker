@@ -12,8 +12,9 @@ Provider adapters remain disabled: `approvedSources` is empty. `docs/PRICE_EVIDE
 
 - Before the latest shell/settings changes, the host gates passed: format on 80 files with 0 changes, `flutter analyze --no-pub` with no issues, `flutter test --no-pub --reporter expanded` with 94 passing, and `git diff --check` with exit 0 (CRLF warnings only). These gates must be rerun against the current navigation update.
 - The latest focused run passed navigation (3 tests), preferences (2 tests), responsive accessibility (1 matrix test), and the first two ledger presentation tests. It then found a mismatched expected display string in the new historical sale preview test; a subsequent run was blocked by the simultaneous Android run. The new purchase double-tap/reopen and karat-edit/delete-cancel cases have not yet completed.
-- Earlier focused evidence: six ledger presentation tests and ten app tests passed; offline journey host test passed on isolated SQLite; 16 pricing, 8 analytics, 11 persistence and 9 backup tests were reported passing by their owners.
+- Earlier focused evidence: six ledger presentation tests and ten app tests passed; offline journey host test passed on isolated SQLite; pricing (16, later 19), analytics (8), persistence (11) and backup (19) tests were reported passing by their owners.
 - Android debug APK build succeeded. The T31 isolated two-process relaunch retest remains pending; it uses `journey-v2.db` and preserves the older probe file. No iOS build/device evidence exists.
+- Device operator reported that `flutter install` printed “Uninstalling old version...” while restoring the ordinary debug APK, and the isolated probe directory was absent afterward. The operator stopped device work; do not treat any prior device state as persistence evidence.
 
 ## Open gates
 
@@ -22,7 +23,7 @@ Provider adapters remain disabled: `approvedSources` is empty. `docs/PRICE_EVIDE
 - T34–T35: primary/fallback provider approval and live behavior; keep disabled.
 - T44–T47: native authentication prompt, lifecycle cover, and physical-device scenarios.
 - T49–T54: complete export/restore, atomic recovery, platform transfer exclusions, and device transfer checks.
-- T55–T60: full regression after current navigation change, full accessibility walk, Android/iOS evidence, and release review. No release readiness claim.
+- T55–T59: full regression after current navigation change, full accessibility walk, Android/iOS evidence, and release review. T60 README is complete and should be reconciled again after further evidence. No release readiness claim.
 
 ## Toolchain and identifiers
 

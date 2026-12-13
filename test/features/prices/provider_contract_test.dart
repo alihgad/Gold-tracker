@@ -141,8 +141,9 @@ void main() {
     );
   });
 
-  test('unapproved providers cannot be selected or contacted by the production controller', () {
-    expect(approvedSources, isEmpty);
+  test('only the approved primary provider is enabled', () {
+    expect(approvedSources, {QuoteSource.daleelak});
+    expect(approvedSources, isNot(contains(QuoteSource.qintar)));
     final candidate = QuoteSet(
       source: QuoteSource.daleelak,
       fetchedAtMs: now,

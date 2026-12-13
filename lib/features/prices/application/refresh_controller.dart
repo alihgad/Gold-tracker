@@ -7,9 +7,13 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../ledger/application/ledger_controller.dart';
+import '../data/price_diagnostics.dart';
 import '../data/quote_repository.dart';
 import '../domain/quote_set.dart';
 
+final priceDiagnosticsProvider = Provider<PriceDiagnostics>(
+  (ref) => const PriceDiagnostics(),
+);
 final quoteRepositoryProvider = Provider<QuoteRepository>(
   (ref) => QuoteRepository(ref.watch(databaseProvider)),
 );
@@ -32,9 +36,10 @@ final class QuotesController extends AsyncNotifier<QuoteSet?> {
   Future<QuoteSet?> build() async {
     final clock = ref.watch(clockProvider);
     final repo = ref.watch(quoteRepositoryProvider);
+    final diagnostics = ref.watch(priceDiagnosticsProvider);
     if (repo.allowed.isNotEmpty) {
       final feed = PublicFeed(clock);
-      _cycle = RefreshCycle(feed.fetch, clock);
+      _cycle = RefreshCycle(feed.fetch, clock, diagnostics: diagnostics);
       Timer? poll;
       void schedule() {
         poll?.cancel();
@@ -64,8 +69,14 @@ final class QuotesController extends AsyncNotifier<QuoteSet?> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (ref.mounted) unawaited(refresh());
       });
+    } else {
+      diagnostics.record(
+        'prices.refresh_skipped reason=providers_disabled approvedCount=0',
+      );
     }
-    return repo.select(clock());
+    final selected = await repo.select(clock());
+    diagnostics.quoteSet('view_state', selected, evaluatedAtMs: clock());
+    return selected;
   }
 
   Future<void> refresh() =>
@@ -75,6 +86,7 @@ final class QuotesController extends AsyncNotifier<QuoteSet?> {
     if (!ref.mounted || !_foreground) return;
     final repo = ref.read(quoteRepositoryProvider);
     final clock = ref.read(clockProvider);
+    final diagnostics = ref.read(priceDiagnosticsProvider);
     final previous = state.asData?.value;
     bool active() => ref.mounted && _foreground;
     try {
@@ -88,9 +100,13 @@ final class QuotesController extends AsyncNotifier<QuoteSet?> {
       }
       if (!active()) return;
       final latest = await repo.select(clock());
-      if (active()) state = AsyncData(latest);
+      if (active()) {
+        diagnostics.quoteSet('view_state', latest, evaluatedAtMs: clock());
+        state = AsyncData(latest);
+      }
     } catch (_) {
       failure = QuoteFailure.storage;
+      diagnostics.record('prices.refresh_failed failure=storage');
       if (active()) state = AsyncData(previous);
     }
   }

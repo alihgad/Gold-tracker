@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import '../domain/quote_set.dart';
+import 'price_diagnostics.dart';
 import 'provider_contract.dart';
 
 typedef FeedReply = ({QuoteSet? batch, String? etag, Duration? cooldown});
@@ -31,8 +32,9 @@ Duration? parseDelay(String? value, DateTime now) {
 }
 
 class PublicFeed {
-  PublicFeed(this.clock);
+  PublicFeed(this.clock, {this._diagnostics = const PriceDiagnostics()});
   final int Function() clock;
+  final PriceDiagnostics _diagnostics;
   final Dio _client = Dio(
     BaseOptions(
       connectTimeout: const Duration(seconds: 5),
@@ -50,6 +52,8 @@ class PublicFeed {
     };
     final cancel = CancelToken();
     final timer = Timer(const Duration(seconds: 15), () => cancel.cancel());
+    final stopwatch = Stopwatch()..start();
+    _diagnostics.record('prices.request_started provider=${source.name}');
     try {
       final reply = await _client.get<ResponseBody>(
         url,
@@ -70,6 +74,12 @@ class PublicFeed {
           (int.tryParse(header('daily-used') ?? '') ?? 0) >= limit) {
         observe('daily-reset');
       }
+      _diagnostics.record(
+        'prices.http_response provider=${source.name} '
+        'status=${reply.statusCode} elapsedMs=${stopwatch.elapsedMilliseconds} '
+        'contentType=${_safeContentType(header('content-type'))}'
+        '${delay == null ? '' : ' cooldownMs=${delay!.inMilliseconds}'}',
+      );
       if (reply.statusCode == 429) {
         throw QuotaExceeded(delay ?? const Duration(minutes: 1));
       }
@@ -88,27 +98,62 @@ class PublicFeed {
         }
         bytes.add(chunk);
       }
+      final responseBytes = bytes.length;
+      _diagnostics.record(
+        'prices.payload_received provider=${source.name} bytes=$responseBytes',
+      );
       final parser = source == QuoteSource.daleelak
           ? parseDaleelak
           : parseQintar;
-      return (
-        batch: parser(bytes.takeBytes(), fetchedAtMs: clock()),
-        etag: header('etag'),
-        cooldown: delay,
+      final batch = parser(bytes.takeBytes(), fetchedAtMs: clock());
+      _diagnostics.quoteSet('normalized_response', batch);
+      return (batch: batch, etag: header('etag'), cooldown: delay);
+    } on FormatException {
+      _diagnostics.record(
+        'prices.response_rejected provider=${source.name} '
+        'reason=invalid_contract elapsedMs=${stopwatch.elapsedMilliseconds}',
       );
+      rethrow;
+    } on DioException catch (error) {
+      _diagnostics.record(
+        'prices.request_failed provider=${source.name} '
+        'errorType=${error.type.name} elapsedMs=${stopwatch.elapsedMilliseconds}',
+      );
+      rethrow;
+    } on TimeoutException {
+      _diagnostics.record(
+        'prices.request_failed provider=${source.name} '
+        'errorType=timeout elapsedMs=${stopwatch.elapsedMilliseconds}',
+      );
+      rethrow;
     } finally {
       timer.cancel();
       cancel.cancel();
     }
+  }
+
+  String _safeContentType(String? value) {
+    if (value == null) return 'unknown';
+    final safe = value
+        .split(';')
+        .first
+        .trim()
+        .replaceAll(RegExp(r'[^A-Za-z0-9_./+-]'), '');
+    return safe.substring(0, safe.length.clamp(0, 80));
   }
 }
 
 /// One coordinator per session. Cache validators are valid only after a
 /// successful durable write and are discarded when the store is replaced.
 class RefreshCycle {
-  RefreshCycle(this.fetch, this.clock);
+  RefreshCycle(
+    this.fetch,
+    this.clock, {
+    this.diagnostics = const PriceDiagnostics(),
+  });
   final FetchFeed fetch;
   final int Function() clock;
+  final PriceDiagnostics diagnostics;
   final _tags = <QuoteSource, String>{};
   final _next = <QuoteSource, int>{};
   final _failures = <QuoteSource, int>{};
@@ -119,8 +164,14 @@ class RefreshCycle {
   ) async {
     QuoteFailure? failure;
     for (final source in QuoteSource.values) {
-      if (!allowed.contains(source) || !active()) continue;
-      if ((_next[source] ?? 0) > clock()) continue;
+      if (!allowed.contains(source)) continue;
+      if (!active()) break;
+      if ((_next[source] ?? 0) > clock()) {
+        diagnostics.record(
+          'prices.provider_skipped provider=${source.name} reason=cooldown',
+        );
+        continue;
+      }
       try {
         final reply = await fetch(source, _tags[source]);
         if (!active()) return null;
@@ -132,6 +183,7 @@ class RefreshCycle {
             if (!active()) return null;
             throw StateError('Feed batch was not persisted');
           }
+          diagnostics.quoteSet('persisted_batch', q, evaluatedAtMs: clock());
         } else if (!_tags.containsKey(source)) {
           throw const FormatException();
         }
@@ -158,6 +210,9 @@ class RefreshCycle {
             QuoteFailure.timeout,
           _ => QuoteFailure.offline,
         };
+        diagnostics.record(
+          'prices.provider_failed provider=${source.name} failure=${failure.name}',
+        );
         final count = _failures[source] ?? 0;
         _failures[source] = (count + 1).clamp(0, 4);
         final backoff = const [1, 2, 4, 8, 15][count] * 60000;

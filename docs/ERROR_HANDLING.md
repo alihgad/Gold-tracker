@@ -26,3 +26,13 @@ Return a stable reason, optional field and optional conflicting record ID to app
 |restoreFailed|restoreFailed|Roll back before commit. If commit already succeeded, retry reload without repeating replacement|
 
 Inject every reason in its owning task. Verify button availability, unchanged durable state on rejection, screen reader announcement and retry behavior. Unknown failures use failed and an explicit safe retry only when the outcome is known.
+
+## Price-feed diagnostics
+
+Debug builds write `gold_tracker.prices` events to the IDE/debug console. They
+identify a disabled provider, request start, HTTP status, elapsed time, safe
+content type, response byte count, normalized quote values, selected batch, and
+stable failure category. They never include raw response bodies, response
+headers that can act as validators, exception text, profile data, or holdings.
+Release builds do not emit these diagnostic events. A disabled provider means
+no network request was attempted; this is distinct from an API failure.
