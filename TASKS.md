@@ -49,7 +49,7 @@ Read [UI_DESIGN](docs/UI_DESIGN.md) and [test plan](docs/TEST_PLAN.md).
 
 Read [STATE_MANAGEMENT](docs/STATE_MANAGEMENT.md) and [test plan](docs/TEST_PLAN.md).
 
-- [ ] T24 Build shared form and localized field errors.
+- [x] T24 Build shared form and localized field errors.
 - [ ] T25 Save purchases with exact preview and duplicate guard.
 - [ ] T26 Display available historical weight and sale preview.
 - [ ] T27 Save sales and reject invalid future ledger effects.
@@ -62,12 +62,12 @@ Read [STATE_MANAGEMENT](docs/STATE_MANAGEMENT.md) and [test plan](docs/TEST_PLAN
 
 Read [API_CONTRACT](docs/API_CONTRACT.md) and [test plan](docs/TEST_PLAN.md).
 
-- [ ] T32 Recheck provider gates and record evidence separately for each.
-- [ ] T33 Create normalized contract and test-only samples.
+- [x] T32 Recheck provider gates and record evidence separately for each; retain disabled status until rights and direction gates pass.
+- [x] T33 Create normalized contract and test-only samples.
 - [ ] T34 Implement validated dealer selection for eligible primary.
 - [ ] T35 Implement fallback only after its gate passes.
-- [ ] T36 Persist coherent batches and test offline selection.
-- [ ] T37 Implement coalescing, cooldown, retry and lifecycle handling.
+- [x] T36 Persist coherent batches and test offline selection.
+- [x] T37 Implement coalescing, cooldown, retry and lifecycle handling.
 - [ ] T38 Build Prices with attribution and wire valuations.
 - [ ] T39 Test failures, stale data and disabled adapters.
 
@@ -75,10 +75,10 @@ Read [API_CONTRACT](docs/API_CONTRACT.md) and [test plan](docs/TEST_PLAN.md).
 
 Read [DATABASE](docs/DATABASE.md) and [test plan](docs/TEST_PLAN.md).
 
-- [ ] T40 Derive points from quote and trade events.
-- [ ] T41 Invalidate and rebuild on historical changes.
-- [ ] T42 Build range selection, charts and accessible list.
-- [ ] T43 Test gaps, same-time events and privacy.
+- [x] T40 Derive points from quote and trade events.
+- [x] T41 Invalidate and rebuild on historical changes.
+- [x] T42 Build range selection, charts and accessible list.
+- [x] T43 Test gaps, same-time events and privacy.
 
 ## 8. Lock
 
@@ -93,7 +93,7 @@ Read [security](docs/SECURITY.md) and [test plan](docs/TEST_PLAN.md).
 
 Read [BACKUP_FORMAT](docs/BACKUP_FORMAT.md) and [test plan](docs/TEST_PLAN.md).
 
-- [ ] T48 Implement envelope codec and deterministic test vectors.
+- [x] T48 Implement envelope codec and deterministic test vectors.
 - [ ] T49 Export consistent encrypted payload via system chooser.
 - [ ] T50 Bound and validate import before preview.
 - [ ] T51 Implement confirmed atomic replacement and photo recovery.
@@ -110,4 +110,4 @@ Read [ACCEPTANCE](docs/ACCEPTANCE.md) and [test plan](docs/TEST_PLAN.md).
 - [ ] T57 Build Android and exercise offline restart on device.
 - [ ] T58 Build unsigned iOS on macOS and exercise physical device checks.
 - [ ] T59 Review logs, permissions, provider terms and identifiers.
-- [ ] T60 Complete README and list all outstanding gates.
+- [x] T60 Complete README and list all outstanding gates; recheck after later evidence changes.

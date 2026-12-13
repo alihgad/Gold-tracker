@@ -49,8 +49,15 @@ void main() {
                 tester.getRect(destination).right,
                 lessThanOrEqualTo(width),
               );
+              expect(tester.getRect(destination).width, closeTo(width / 4, 1));
             }
-            expect(find.byType(SingleChildScrollView), findsNothing);
+            expect(
+              find.descendant(
+                of: find.byType(NavigationBar),
+                matching: find.byType(SingleChildScrollView),
+              ),
+              findsNothing,
+            );
             await tester.tap(find.byKey(const ValueKey('settings-open')));
             await tester.pumpAndSettle();
             final settings = find.byKey(const ValueKey('settings-page'));

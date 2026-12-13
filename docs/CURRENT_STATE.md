@@ -1,28 +1,29 @@
 # Current state
 
-## Project state
+Updated 2026-12-14 (Cairo time). `TASKS.md` is the status authority.
 
-Partial offline-first Flutter app with Android/iOS scaffolds, ledger, SQLite persistence, bilingual shell, profile/settings and privacy masking. T01–T23 are checked complete, including the newly verified T17 and T21.
+## Implementation status
 
-## Latest verification
+The offline ledger, profile/preferences, quote contract/storage/refresh, analytics, and backup envelope/restore validation are implemented. The trade pages and summary pages are present. Settings now opens as a standalone pushed route from a gear in each root AppBar; bottom navigation has four equal-width destinations (Home, Portfolio, Transactions, Analytics), with icon-only presentation at narrow widths or large text. New tests cover gear navigation/back retention, fixed destination widths, and trade persistence/edit interactions; final rerun is pending because a concurrent Android `flutter run` held the native-assets DLL during this pass.
 
-- Flutter stable 3.47.7 / Dart 3.13.5. `dart format lib test` passed; `flutter analyze` reported no issues; full host `flutter test --reporter expanded` passed 48. Focused privacy/profile/repository tests and the 12-case responsive matrix passed. `git diff --check` passed.
-- Android debug APK built successfully. On an Android 17 phone, an isolated test APK cold-launched in a new process after a verified force-stop. It restored ledger history and totals, found the private photo after deletion of the picker temp file, and verified replacement and removal. Photo selection, cancellation and denial used injected picker responses.
-- The earlier 11 native ledger cases verified schema, foreign keys, downgrade preservation and rollback after reopening.
-- No iOS build/device evidence. No release claim.
+Provider adapters remain disabled: `approvedSources` is empty. `docs/PRICE_EVIDENCE.md` records dated reachability and partial-contract evidence, with dealer direction, live quota behavior, and data-use rights still unresolved. No production requests are made without a fully approved source.
 
-## Next task and model
+## Verification evidence
 
-T24 is the next unchecked task, assigned to GPT-6.2 Sol at high effort. It requires separate authorization.
+- Before the latest shell/settings changes, the host gates passed: format on 80 files with 0 changes, `flutter analyze --no-pub` with no issues, `flutter test --no-pub --reporter expanded` with 94 passing, and `git diff --check` with exit 0 (CRLF warnings only). These gates must be rerun against the current navigation update.
+- The latest focused run passed navigation (3 tests), preferences (2 tests), responsive accessibility (1 matrix test), and the first two ledger presentation tests. It then found a mismatched expected display string in the new historical sale preview test; a subsequent run was blocked by the simultaneous Android run. The new purchase double-tap/reopen and karat-edit/delete-cancel cases have not yet completed.
+- Earlier focused evidence: six ledger presentation tests and ten app tests passed; offline journey host test passed on isolated SQLite; 16 pricing, 8 analytics, 11 persistence and 9 backup tests were reported passing by their owners.
+- Android debug APK build succeeded. The T31 isolated two-process relaunch retest remains pending; it uses `journey-v2.db` and preserves the older probe file. No iOS build/device evidence exists.
 
-## Relevant references
+## Open gates
 
-Use AGENTS.md, TOKEN_POLICY.md, MODEL_WORKFLOW.md and MODEL_ASSIGNMENTS.md for the next authorized task. The Android process probe is in `integration_test/mobile_process_probe.dart`. T22/T23 evidence remains in the implementation log and focused tests.
+- T25–T30: finish the newly added trade UI persistence, preview, delete-cancel, and edit tests, then close only the individually evidenced IDs. T24 passed mode-clear and first-error focus coverage.
+- T31: Android process restart probe; host journey alone is insufficient.
+- T34–T35: primary/fallback provider approval and live behavior; keep disabled.
+- T44–T47: native authentication prompt, lifecycle cover, and physical-device scenarios.
+- T49–T54: complete export/restore, atomic recovery, platform transfer exclusions, and device transfer checks.
+- T55–T60: full regression after current navigation change, full accessibility walk, Android/iOS evidence, and release review. No release readiness claim.
 
-## Blockers
+## Toolchain and identifiers
 
-Flutter test's Android VM-service connection was unreliable. The standalone process probe passed without that transport. Live camera and gallery interactions remain unverified. No macOS/Xcode/iOS target. Provider approval remains unresolved.
-
-## Next session
-
-Resume from the latest implementation log and actual worktree. The latest authorized work stopped at T21. Do not start T24 without authorization.
+Recorded host toolchain: Flutter stable 3.47.7 and Dart 3.13.5. Android debug build used SDK 36, Gradle 9.3.1, AGP 9.1.0, Kotlin 2.4.0 and JDK 25. Android application ID `com.example.gold_tracker` and iOS bundle ID `com.example.goldTracker` are provisional.

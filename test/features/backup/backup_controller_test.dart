@@ -8,8 +8,8 @@ import 'package:gold_tracker/core/database.dart';
 import 'package:gold_tracker/features/backup/application/backup_controller.dart';
 import 'package:gold_tracker/features/backup/data/envelope.dart';
 import 'package:gold_tracker/features/ledger/application/ledger_controller.dart';
-import 'package:gold_tracker/features/ledger/data/trade_record.dart';
 import 'package:gold_tracker/features/ledger/domain/replay.dart';
+import 'package:gold_tracker/features/security/application/lock_controller.dart';
 import 'package:gold_tracker/features/settings/application/profile_photo.dart';
 import 'package:gold_tracker/features/settings/data/photo_store.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -131,7 +131,13 @@ void main() {
       path: '${home.path}/gold.db',
     );
     final encrypted = await backupFor([tradeRow(9, 9000)], password);
-    final container = containerFor(home, db, pick: () async => encrypted);
+    final access = RecordingAccess();
+    final container = containerFor(
+      home,
+      db,
+      pick: () async => encrypted,
+      access: access,
+    );
     addTearDown(() async {
       container.dispose();
       await db.close();
@@ -150,6 +156,8 @@ void main() {
     expect(restored.records.single.trade.id, 9);
     expect(restored.records.single.trade.mg, 9000);
     expect((await database.query('transactions')).single['id'], 9);
+    expect(access.enabled, isTrue);
+    expect(access.writes, 0);
   }, timeout: const Timeout(Duration(minutes: 2)));
 }
 
@@ -158,6 +166,7 @@ ProviderContainer containerFor(
   GoldDatabase database, {
   EncryptedShare? share,
   EncryptedPick? pick,
+  DeviceAccess? access,
 }) => ProviderContainer(
   overrides: [
     databaseProvider.overrideWithValue(database),
@@ -174,8 +183,26 @@ ProviderContainer containerFor(
     ),
     if (share != null) encryptedShareProvider.overrideWithValue(share),
     if (pick != null) encryptedPickProvider.overrideWithValue(pick),
+    if (access != null) accessProvider.overrideWithValue(access),
   ],
 );
+
+class RecordingAccess implements DeviceAccess {
+  bool enabled = true;
+  int writes = 0;
+
+  @override
+  Future<bool> read() async => enabled;
+
+  @override
+  Future<void> write(bool enabled) async {
+    writes++;
+    this.enabled = enabled;
+  }
+
+  @override
+  Future<bool> authenticate(String reason) async => true;
+}
 
 Map<String, Object?> tradeRow(int id, int mg) => {
   'id': id,

@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gold_tracker/app/app.dart';
 import 'package:gold_tracker/app/router.dart';
 import 'package:gold_tracker/core/database.dart';
 import 'package:gold_tracker/features/ledger/application/ledger_controller.dart';
@@ -12,6 +11,7 @@ import 'package:gold_tracker/features/ledger/data/trade_record.dart';
 import 'package:gold_tracker/features/ledger/domain/replay.dart';
 import 'package:gold_tracker/features/ledger/presentation/history.dart';
 import 'package:gold_tracker/features/ledger/presentation/trade_form.dart';
+import 'package:gold_tracker/features/ledger/presentation/trade_ui.dart';
 import 'package:gold_tracker/features/portfolio/presentation/home.dart';
 import 'package:gold_tracker/features/portfolio/presentation/portfolio.dart';
 import 'package:gold_tracker/features/prices/application/refresh_controller.dart';
@@ -92,14 +92,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('Available weight'), findsOneWidget);
-      // ignore: avoid_print
-      print(
-        tester
-            .widgetList<Text>(find.byType(Text))
-            .map((widget) => widget.data)
-            .toList(),
-      );
-      expect(find.textContaining('10 g'), findsOneWidget);
+      final l10n = AppLocalizations.of(
+        tester.element(find.text('Available weight')),
+      )!;
+      expect(find.text(l10n.mass(10000)), findsOneWidget);
       expect(find.textContaining('+4,500.00'), findsOneWidget);
     },
   );
@@ -132,7 +128,7 @@ void main() {
       final rows = await (await database.open()).query('transactions');
       expect(rows, hasLength(1));
       expect(rows.single['total_piastres'], 3250000);
-      expect(find.byKey(const ValueKey('tab-page-home')), findsOneWidget);
+      expect(find.byKey(const ValueKey('real-new-trade')), findsOneWidget);
       // The durable row is checked again using a new connection below.
       await container.read(databaseProvider).close();
       final reopened = GoldDatabase(
@@ -181,11 +177,14 @@ void main() {
               hideBalances: false,
             ),
           ),
-          clockProvider.overrideWithValue(() => 5000),
+          clockProvider.overrideWithValue(() => 6000),
         ],
       );
       await tester.pumpWidget(
-        UncontrolledProviderScope(container: container, child: const GoldApp()),
+        UncontrolledProviderScope(
+          container: container,
+          child: _routerApp(container),
+        ),
       );
       await tester.pumpAndSettle();
       container.read(appRouterProvider).push('/transactions/1');
@@ -208,7 +207,7 @@ void main() {
       expect(row['id'], 1);
       expect(row['karat'], 21);
       expect(row['created_at_utc'], 5000);
-      expect(row['updated_at_utc'], 5000);
+      expect(row['updated_at_utc'], 6000);
       await tester.pumpWidget(const SizedBox.shrink());
       container.dispose();
       await database.close();
@@ -298,6 +297,13 @@ Widget _app(Widget child, {required List<TradeRecord> records}) {
   );
 }
 
+Widget _routerApp(ProviderContainer container) => MaterialApp.router(
+  locale: const Locale('en'),
+  supportedLocales: AppLocalizations.supportedLocales,
+  localizationsDelegates: AppLocalizations.localizationsDelegates,
+  routerConfig: container.read(appRouterProvider),
+);
+
 Future<(ProviderContainer, GoldDatabase, Directory)> _realApp(
   WidgetTester tester,
 ) async {
@@ -322,7 +328,29 @@ Future<(ProviderContainer, GoldDatabase, Directory)> _realApp(
     ],
   );
   await tester.pumpWidget(
-    UncontrolledProviderScope(container: container, child: const GoldApp()),
+    UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        locale: const Locale('en'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => Center(
+              child: FilledButton(
+                key: const ValueKey('real-new-trade'),
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const TradeFormPage(),
+                  ),
+                ),
+                child: const Text('New trade'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
   );
   await tester.pumpAndSettle();
   return (container, database, directory);

@@ -2,7 +2,7 @@
 
 Use system fonts with Arabic support, tabular digits where supported, 24/32 headline, 20/28 section title, 16/24 body and 14/20 supporting text in scalable sp. Light background #F8F7F3, cards #FFFFFF, text #20211D, accent #765400 with white text. Dark background #151614, cards #21231F, text #F6F4ED, accent #F1CA73 with #251B00. Pair gains and losses with localized words and signs. Check contrast in both themes.
 
-Use SafeArea, directional padding 16, gaps 8/16/24, radius 16, minimum touch size 48 logical pixels. Scroll vertically. At 600 logical pixels center content up to 840 and allow two columns where readable. Wrap values onto their own line before truncating. Keep navigation labels readable at large scales with a scrollable tab alternative. Preserve scroll and filters across tab switches.
+Use SafeArea, directional padding 16, gaps 8/16/24, radius 16, minimum touch size 48 logical pixels. Scroll vertically. At 600 logical pixels center content up to 840 and allow two columns where readable. Wrap values onto their own line before truncating. At large text scales show compact icon-only bottom navigation with localized semantics; never add a scrollable tab alternative. Preserve scroll and filters across tab switches.
 
 | Route | Layout in reading order |
 |---|---|
@@ -15,11 +15,11 @@ Use SafeArea, directional padding 16, gaps 8/16/24, radius 16, minimum touch siz
 |/transactions/:id|All entry fields, calculated total, sale allocation and result when relevant. Missing ID returns to list with message|
 |/prices|Source credit, status, observed and fetched times, dealer name and two labeled prices per gram, disclaimer and pull refresh|
 |/analytics|7 days, 30 days or all, default 30. Separate value and gain charts, labeled series, accessible point list and gaps|
-|/settings|Profile, language, theme, privacy, device lock, backup and storage explanation|
+|/settings|Standalone backable page for Profile, language, theme, privacy, device lock, backup and storage explanation; open by gear from every root AppBar|
 |/profile|Photo, camera/gallery/remove actions, name, save|
 |/backup|Export and restore actions, loss warning, password confirmation for export, import preview with counts and destructive confirmation|
 
-Use five tabs in PRODUCT order. Guard every route including deep links. On first use offer Buy from empty Home. Explain disabled Sell when no eligible history. Empty history offers clear filters. Empty analytics explains observations begin after refresh. For each asynchronous view show progress, retry on failure and retain any valid cached data. Use inline field errors and focus the first issue. Privacy masks amounts, weights, percentages, previews, notes and charts including semantics. Require explicit reveal before sensitive editing. Keep public market prices separate from personal figures.
+Use four fixed, equal-width bottom destinations in PRODUCT order: Home, Portfolio, Transactions, Analytics. At narrow widths or large text, use icon-only destinations with localized tooltips and semantics; never scroll the bottom navigation. Open Settings through a gear in each root AppBar, with a standalone backable Settings route. Keep the privacy action accessible beside the gear. Guard every route including deep links. On first use offer Buy from empty Home. Explain disabled Sell when no eligible history. Empty history offers clear filters. Empty analytics explains observations begin after refresh. For each asynchronous view show progress, retry on failure and retain any valid cached data. Use inline field errors and focus the first issue. Privacy masks amounts, weights, percentages, previews, notes and charts including semantics. Require explicit reveal before sensitive editing. Keep public market prices separate from personal figures.
 
 ## State matrix
 

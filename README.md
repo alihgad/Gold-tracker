@@ -2,7 +2,7 @@
 
 Gold Tracker is an offline-first Flutter app for recording personal physical gold holdings in Egypt. It uses Egyptian pounds (EGP), supports 24K, 21K and 18K gold, and stores ledger data on the device. There is no account or required backend.
 
-The project is still in progress. `TASKS.md` is the completion checklist; open items include provider approval, analytics history, native lock lifecycle, encrypted backup and restore, and release-platform evidence. This README describes the current development setup and does not represent release approval.
+The project is still in progress. `TASKS.md` is the completion checklist. Host implementation is present for ledger, analytics, pricing contracts, and backup validation, but release gates remain open for provider rights/live behavior, device lock lifecycle, complete export/restore and transfer verification, the Android restart probe, and iOS evidence. This README does not represent release approval.
 
 ## Current app behavior
 
@@ -11,6 +11,7 @@ The project is still in progress. `TASKS.md` is the completion checklist; open i
 - Monetary values are stored as integer piastres and weight as integer milligrams. Cost allocation uses per-karat weighted average cost and deterministic half-up rounding.
 - Home and Portfolio remain usable without a price quote. Unavailable valuation stays marked unavailable and does not erase realized gain or loss.
 - English and Arabic interfaces are provided. Arabic uses right-to-left layout; amounts accept supported Arabic digits and decimal separators.
+- The four fixed bottom destinations are Home, Portfolio, Transactions, and Analytics. Settings opens from a gear in each root AppBar and has its own backable route. At narrow widths or large text the bottom destinations use equal-width icon-only controls with localized tooltips.
 
 Price feeds are currently disabled. Daleelak and Qintar are candidate sources with credit links in the UI, but provider rights, traffic limits, timestamp semantics and buy/sell direction have not all passed the approval gate. With no approved source, the app does not fetch live prices; valuation remains unavailable for held gold unless an eligible local quote is present.
 
@@ -62,11 +63,11 @@ flutter build apk --debug
 flutter build ios --no-codesign # macOS with Xcode only
 ```
 
-The implementation log records successful Android debug APK builds on the available Windows/Android toolchain. No iOS build evidence is available. Debug builds and host tests do not establish release readiness.
+Recorded host gates passed before the latest navigation update: `dart format lib test integration_test` (80 files, 0 changes), `flutter analyze --no-pub` (no issues), `flutter test --no-pub --reporter expanded` (94 passed), and `git diff --check` (exit 0; CRLF warnings only). Re-run after the current shell/settings updates. An Android debug APK build succeeded; the final isolated two-process trade probe is still pending. No iOS build evidence is available. Debug builds and host tests do not establish release readiness.
 
 ## Isolated Android process-restart probe
 
-`integration_test/trading_probe.dart` is a standalone debug entrypoint patterned after `integration_test/mobile_process_probe.dart`. It uses real Android SQLite and synthetic ledger inputs only. It writes to the dedicated app-private path `ApplicationSupport/t31_offline_trade_probe/journey.db`; it does not open the production ledger database or contact a price provider.
+`integration_test/trading_probe.dart` is a standalone debug entrypoint patterned after `integration_test/mobile_process_probe.dart`. It uses real Android SQLite and synthetic ledger inputs only. It writes to the dedicated app-private path `ApplicationSupport/t31_offline_trade_probe/journey-v2.db`; it does not open the production ledger database or contact a price provider.
 
 Build and install the probe target on a connected Android device, then launch it:
 
@@ -96,7 +97,7 @@ The app uses Flutter Material 3, Riverpod without code generation, GoRouter, SQL
 - `lib/features/portfolio/presentation` renders shared Home and Portfolio summaries.
 - `lib/features/prices` contains quote contracts, local quote storage and the disabled provider-refresh path.
 - `lib/features/settings` stores local preferences and profile references; `lib/features/security` holds the optional device-authentication UI state.
-- `lib/app` contains the guarded router, five-tab shell and app theme. Localized resources are in `lib/l10n`.
+- `lib/app` contains the guarded router, four-destination shell and app theme. Settings is a separate pushed route. Localized resources are in `lib/l10n`.
 
 The ledger is authoritative. Writes are serialized and replay the proposed full history inside a SQLite transaction; invalid changes roll back. Missing prices do not block offline ledger operations. The local SQLite database is not encrypted.
 

@@ -138,7 +138,7 @@
 - **Avoid** mapping errors to empty.
 - **Next** T18
 
-## T18 Wire guarded navigation and five tabs.
+## T18 Wire guarded navigation and four tabs with standalone settings.
 
 - **Requires** T17 · **Scope** app/router, app/shell
 - Apply startup guards and keep tab state.

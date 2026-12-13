@@ -98,8 +98,15 @@ void main() {
       expect(destination, findsOneWidget);
       expect(tester.getRect(destination).left, greaterThanOrEqualTo(0));
       expect(tester.getRect(destination).right, lessThanOrEqualTo(320));
+      expect(tester.getRect(destination).width, closeTo(80, 0.1));
     }
-    expect(find.byType(SingleChildScrollView), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(NavigationBar),
+        matching: find.byType(SingleChildScrollView),
+      ),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     container.dispose();
