@@ -6,7 +6,8 @@ import '../domain/quote_set.dart';
 /// the original decimal text instead of a binary floating point value.
 dynamic _parseExactJson(List<int> bytes) {
   final input = utf8.decode(bytes, allowMalformed: false);
-  if (bytes.length > 1024 * 1024) throw const FormatException('response too large');
+  if (bytes.length > 1024 * 1024)
+    throw const FormatException('response too large');
   final out = StringBuffer();
   var quoted = false;
   var escaped = false;
@@ -29,10 +30,16 @@ dynamic _parseExactJson(List<int> bytes) {
     } else if (c == '-' || (c.codeUnitAt(0) >= 48 && c.codeUnitAt(0) <= 57)) {
       final start = i;
       if (c == '-') i++;
-      while (i + 1 < input.length && input[i + 1].codeUnitAt(0) >= 48 && input[i + 1].codeUnitAt(0) <= 57) i++;
+      while (i + 1 < input.length &&
+          input[i + 1].codeUnitAt(0) >= 48 &&
+          input[i + 1].codeUnitAt(0) <= 57)
+        i++;
       if (i + 1 < input.length && input[i + 1] == '.') {
         i++;
-        while (i + 1 < input.length && input[i + 1].codeUnitAt(0) >= 48 && input[i + 1].codeUnitAt(0) <= 57) i++;
+        while (i + 1 < input.length &&
+            input[i + 1].codeUnitAt(0) >= 48 &&
+            input[i + 1].codeUnitAt(0) <= 57)
+          i++;
       }
       final token = input.substring(start, i + 1);
       out.write(jsonEncode(token));
@@ -48,8 +55,11 @@ int _money(dynamic value) {
     throw const FormatException('invalid price token');
   }
   final parts = value.split('.');
-  final cents = int.parse(parts[0]) * 100 + int.parse((parts.length == 1 ? '' : parts[1]).padRight(2, '0'));
-  if (cents <= 0 || cents > 9007199254740991) throw const FormatException('invalid price');
+  final cents =
+      int.parse(parts[0]) * 100 +
+      int.parse((parts.length == 1 ? '' : parts[1]).padRight(2, '0'));
+  if (cents <= 0 || cents > 9007199254740991)
+    throw const FormatException('invalid price');
   return cents;
 }
 
@@ -57,13 +67,15 @@ int? _time(dynamic value) {
   if (value == null) return null;
   if (value is! String) throw const FormatException('invalid timestamp');
   final parsed = DateTime.tryParse(value);
-  if (parsed == null || !RegExp(r'(Z|[+-]\d\d:\d\d)$').hasMatch(value)) throw const FormatException('invalid timestamp');
+  if (parsed == null || !RegExp(r'(Z|[+-]\d\d:\d\d)$').hasMatch(value))
+    throw const FormatException('invalid timestamp');
   return parsed.toUtc().millisecondsSinceEpoch;
 }
 
 QuoteSet parseDaleelak(List<int> bytes, {required int fetchedAtMs}) {
   final root = _parseExactJson(bytes);
-  if (root is! Map || root['schemaVersion'] != '1' || root['assets'] is! List) throw const FormatException('invalid feed');
+  if (root is! Map || root['schemaVersion'] != '1' || root['assets'] is! List)
+    throw const FormatException('invalid feed');
   final rows = <int, Quote>{};
   for (final asset in root['assets'] as List) {
     if (asset is! Map) continue;
@@ -71,31 +83,56 @@ QuoteSet parseDaleelak(List<int> bytes, {required int fetchedAtMs}) {
     if (match == null) continue;
     final karat = int.parse(match[1]!);
     if (rows.containsKey(karat)) throw const FormatException('duplicate karat');
-    if (asset['unit'] != 'EGP/g' || asset['sellers'] is! List) throw const FormatException('unknown unit');
+    if (asset['unit'] != 'EGP/g' || asset['sellers'] is! List)
+      throw const FormatException('unknown unit');
     final quoted = _time(asset['observedAt']);
-    final stale = asset['freshness'] is Map && (asset['freshness'] as Map)['stale'] == true;
+    final stale =
+        asset['freshness'] is Map &&
+        (asset['freshness'] as Map)['stale'] == true;
     ({String name, int buy, int? sell})? best;
     for (final seller in asset['sellers'] as List) {
-      if (seller is! Map || seller['seller'] is! String || (seller['seller'] as String).trim().isEmpty) continue;
+      if (seller is! Map ||
+          seller['seller'] is! String ||
+          (seller['seller'] as String).trim().isEmpty)
+        continue;
       try {
         final buy = _money(seller['buy']);
         final sell = seller['sell'] == null ? null : _money(seller['sell']);
         if (sell != null && buy > sell) continue;
-        final item = (name: (seller['seller'] as String).trim(), buy: buy, sell: sell);
-        if (best == null || item.buy > best.buy || (item.buy == best.buy && item.name.compareTo(best.name) < 0)) best = item;
+        final item = (
+          name: (seller['seller'] as String).trim(),
+          buy: buy,
+          sell: sell,
+        );
+        if (best == null ||
+            item.buy > best.buy ||
+            (item.buy == best.buy && item.name.compareTo(best.name) < 0))
+          best = item;
       } on FormatException {
         continue;
       }
     }
-    if (best != null) rows[karat] = (dealer: best.name, quotedAtMs: quoted, buy: best.buy, sell: best.sell, stale: stale);
+    if (best != null)
+      rows[karat] = (
+        dealer: best.name,
+        quotedAtMs: quoted,
+        buy: best.buy,
+        sell: best.sell,
+        stale: stale,
+      );
   }
   if (rows.isEmpty) throw const FormatException('no supported karats');
-  return QuoteSet(source: QuoteSource.daleelak, fetchedAtMs: fetchedAtMs, prices: rows);
+  return QuoteSet(
+    source: QuoteSource.daleelak,
+    fetchedAtMs: fetchedAtMs,
+    prices: rows,
+  );
 }
 
 QuoteSet parseQintar(List<int> bytes, {required int fetchedAtMs}) {
   final root = _parseExactJson(bytes);
-  if (root is! Map || root['success'] != true || root['data'] is! Map) throw const FormatException('invalid feed');
+  if (root is! Map || root['success'] != true || root['data'] is! Map)
+    throw const FormatException('invalid feed');
   final data = root['data'] as Map;
   if (data['gold'] is! Map) throw const FormatException('missing gold');
   final gold = data['gold'] as Map;
@@ -105,8 +142,18 @@ QuoteSet parseQintar(List<int> bytes, {required int fetchedAtMs}) {
     final row = gold['K$karat'];
     if (row == null) continue;
     if (row is! Map) throw const FormatException('invalid row');
-    rows[karat] = (dealer: null, quotedAtMs: quoted, buy: _money(row['buy']), sell: _money(row['sell']), stale: false);
+    rows[karat] = (
+      dealer: null,
+      quotedAtMs: quoted,
+      buy: _money(row['buy']),
+      sell: _money(row['sell']),
+      stale: false,
+    );
   }
   if (rows.isEmpty) throw const FormatException('no supported karats');
-  return QuoteSet(source: QuoteSource.qintar, fetchedAtMs: fetchedAtMs, prices: rows);
+  return QuoteSet(
+    source: QuoteSource.qintar,
+    fetchedAtMs: fetchedAtMs,
+    prices: rows,
+  );
 }

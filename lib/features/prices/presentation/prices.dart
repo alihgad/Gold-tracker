@@ -33,7 +33,8 @@ class PricesPage extends ConsumerStatefulWidget {
   ConsumerState<PricesPage> createState() => _PricesPageState();
 }
 
-class _PricesPageState extends ConsumerState<PricesPage> with WidgetsBindingObserver {
+class _PricesPageState extends ConsumerState<PricesPage>
+    with WidgetsBindingObserver {
   Timer? _timer;
 
   @override
@@ -57,7 +58,10 @@ class _PricesPageState extends ConsumerState<PricesPage> with WidgetsBindingObse
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       unawaited(ref.read(quotesProvider.notifier).refresh());
-      _timer ??= Timer.periodic(const Duration(minutes: 5), (_) => unawaited(ref.read(quotesProvider.notifier).refresh()));
+      _timer ??= Timer.periodic(
+        const Duration(minutes: 5),
+        (_) => unawaited(ref.read(quotesProvider.notifier).refresh()),
+      );
     } else {
       _timer?.cancel();
       _timer = null;
@@ -86,20 +90,30 @@ class _PricesPageState extends ConsumerState<PricesPage> with WidgetsBindingObse
           children: [
             Text(l.indicative),
             const SizedBox(height: 12),
-            if (quoteState.isLoading && set == null) const Center(child: CircularProgressIndicator())
-            else if (set == null) Text(l.unavailable, key: const ValueKey('quotes-unavailable'))
+            if (quoteState.isLoading && set == null)
+              const Center(child: CircularProgressIndicator())
+            else if (set == null)
+              Text(l.unavailable, key: const ValueKey('quotes-unavailable'))
             else ...[
               Text('${l.source}: ${set.source.name}'),
               Text(_status(l, set.freshness(now))),
               for (final karat in [24, 21, 18])
                 _PriceRow(karat: karat, quote: set.prices[karat], labels: l),
-              Text(set.observedAtMs == null ? l.unknown : '${l.updated}: ${DateTime.fromMillisecondsSinceEpoch(set.observedAtMs!, isUtc: true).toLocal()}'),
-              Text('${l.fetched}: ${DateTime.fromMillisecondsSinceEpoch(set.fetchedAtMs, isUtc: true).toLocal()}'),
+              Text(
+                set.observedAtMs == null
+                    ? l.unknown
+                    : '${l.updated}: ${DateTime.fromMillisecondsSinceEpoch(set.observedAtMs!, isUtc: true).toLocal()}',
+              ),
+              Text(
+                '${l.fetched}: ${DateTime.fromMillisecondsSinceEpoch(set.fetchedAtMs, isUtc: true).toLocal()}',
+              ),
             ],
             if (quoteState.hasError && set != null) Text(l.offline),
             const QuoteCredit(),
             TextButton.icon(
-              onPressed: quoteState.isLoading ? null : () => ref.read(quotesProvider.notifier).refresh(),
+              onPressed: quoteState.isLoading
+                  ? null
+                  : () => ref.read(quotesProvider.notifier).refresh(),
               icon: const Icon(Icons.refresh),
               label: Text(l.refresh),
             ),
@@ -109,16 +123,21 @@ class _PricesPageState extends ConsumerState<PricesPage> with WidgetsBindingObse
     );
   }
 
-  String _status(AppLocalizations l, Freshness freshness) => switch (freshness) {
-    Freshness.fresh => l.fresh,
-    Freshness.stale => l.stale,
-    Freshness.unknown => l.unknown,
-    Freshness.unavailable => l.unavailable,
-  };
+  String _status(AppLocalizations l, Freshness freshness) =>
+      switch (freshness) {
+        Freshness.fresh => l.fresh,
+        Freshness.stale => l.stale,
+        Freshness.unknown => l.unknown,
+        Freshness.unavailable => l.unavailable,
+      };
 }
 
 class _PriceRow extends StatelessWidget {
-  const _PriceRow({required this.karat, required this.quote, required this.labels});
+  const _PriceRow({
+    required this.karat,
+    required this.quote,
+    required this.labels,
+  });
   final int karat;
   final Quote? quote;
   final AppLocalizations labels;
@@ -127,13 +146,19 @@ class _PriceRow extends StatelessWidget {
   Widget build(BuildContext context) => Card(
     child: ListTile(
       title: Text('$karatKaratLabel'),
-      subtitle: quote?.dealer == null ? null : Text('${labels.dealer}: ${quote!.dealer}'),
+      subtitle: quote?.dealer == null
+          ? null
+          : Text('${labels.dealer}: ${quote!.dealer}'),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Text('${labels.dealerBuy}: ${_value(quote?.buy)} ${labels.priceUnit}'),
-          Text('${labels.dealerSell}: ${_value(quote?.sell)} ${labels.priceUnit}'),
+          Text(
+            '${labels.dealerBuy}: ${_value(quote?.buy)} ${labels.priceUnit}',
+          ),
+          Text(
+            '${labels.dealerSell}: ${_value(quote?.sell)} ${labels.priceUnit}',
+          ),
         ],
       ),
     ),
@@ -141,5 +166,7 @@ class _PriceRow extends StatelessWidget {
 
   String get karatKaratLabel => '$karatKarat';
   String get karatKarat => '${karat}K';
-  String _value(int? amount) => amount == null ? labels.unavailable : '${(amount / 100).toStringAsFixed(2)} EGP/g';
+  String _value(int? amount) => amount == null
+      ? labels.unavailable
+      : '${(amount / 100).toStringAsFixed(2)} EGP/g';
 }

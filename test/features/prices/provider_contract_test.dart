@@ -8,7 +8,9 @@ void main() {
   const now = 1797084000000;
 
   test('Daleelak selects the highest valid dealer row and preserves exact decimals', () {
-    final bytes = utf8.encode('''{"schemaVersion":1,"assets":[{"slug":"gold-24k","unit":"EGP/g","observedAt":"2026-12-12T13:57:00.000Z","freshness":{"stale":false},"sellers":[{"seller":"BTC","buy":6767.68,"sell":6838.38},{"seller":"Gold Net Trading (GNT)","buy":6822.68,"sell":6890}]}]}''');
+    final bytes = utf8.encode(
+      '''{"schemaVersion":1,"assets":[{"slug":"gold-24k","unit":"EGP/g","observedAt":"2026-12-12T13:57:00.000Z","freshness":{"stale":false},"sellers":[{"seller":"BTC","buy":6767.68,"sell":6838.38},{"seller":"Gold Net Trading (GNT)","buy":6822.68,"sell":6890}]}]}''',
+    );
     final set = parseDaleelak(bytes, fetchedAtMs: now);
     expect(set.prices[24]?.buy, 682268);
     expect(set.prices[24]?.sell, 689000);
@@ -16,29 +18,87 @@ void main() {
   });
 
   test('Daleelak breaks ties by dealer name and rejects duplicate karats and units', () {
-    final body = (String extra, {String unit = 'EGP/g'}) => utf8.encode('''{"schemaVersion":1,"assets":[{"slug":"gold-24k","unit":"$unit","sellers":[{"seller":"Z","buy":10,"sell":11},{"seller":"A","buy":10,"sell":11}]$extra}]}''');
+    final body = (String extra, {String unit = 'EGP/g'}) => utf8.encode(
+      '''{"schemaVersion":1,"assets":[{"slug":"gold-24k","unit":"$unit","sellers":[{"seller":"Z","buy":10,"sell":11},{"seller":"A","buy":10,"sell":11}]$extra}]}''',
+    );
     expect(parseDaleelak(body(''), fetchedAtMs: now).prices[24]?.dealer, 'A');
-    expect(() => parseDaleelak(body(',{"slug":"gold-24k","unit":"EGP/g","sellers":[]}'), fetchedAtMs: now), throwsFormatException);
-    expect(() => parseDaleelak(body('', unit: 'USD/g'), fetchedAtMs: now), throwsFormatException);
+    expect(
+      () => parseDaleelak(
+        body(',{"slug":"gold-24k","unit":"EGP/g","sellers":[]}'),
+        fetchedAtMs: now,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => parseDaleelak(body('', unit: 'USD/g'), fetchedAtMs: now),
+      throwsFormatException,
+    );
   });
 
   test('Qintar maps documented karats and quote timestamp', () {
-    final set = parseQintar(utf8.encode('''{"success":true,"data":{"gold":{"K24":{"buy":6789.52,"sell":6812.52},"K21":{"buy":5941.25,"sell":5961.25},"K18":{"buy":5074,"sell":5091}},"lastUpdated":"2026-12-12T14:00:30.264Z"}}'''), fetchedAtMs: now);
+    final set = parseQintar(
+      utf8.encode(
+        '''{"success":true,"data":{"gold":{"K24":{"buy":6789.52,"sell":6812.52},"K21":{"buy":5941.25,"sell":5961.25},"K18":{"buy":5074,"sell":5091}},"lastUpdated":"2026-12-12T14:00:30.264Z"}}''',
+      ),
+      fetchedAtMs: now,
+    );
     expect(set.dealerBuys, {24: 678952, 21: 594125, 18: 507400});
     expect(set.prices[18]?.sell, 509100);
-    expect(set.prices[24]?.quotedAtMs, DateTime.utc(2026, 12, 12, 14, 0, 30, 264).millisecondsSinceEpoch);
+    expect(
+      set.prices[24]?.quotedAtMs,
+      DateTime.utc(2026, 12, 12, 14, 0, 30, 264).millisecondsSinceEpoch,
+    );
   });
 
   test('both parsers reject false success, unsupported precision, duplicate karats and invalid time', () {
-    expect(() => parseQintar(utf8.encode('{"success":false,"data":{}}'), fetchedAtMs: now), throwsFormatException);
-    expect(() => parseQintar(utf8.encode('{"success":true,"data":{"gold":{"K24":{"buy":1.234,"sell":2}}}}'), fetchedAtMs: now), throwsFormatException);
-    expect(() => parseQintar(utf8.encode('{"success":true,"data":{"gold":{"K24":{"buy":2,"sell":1}}}}'), fetchedAtMs: now), throwsFormatException);
-    expect(() => parseDaleelak(utf8.encode('{"schemaVersion":1,"assets":[{"slug":"gold-24k","unit":"EGP/g","observedAt":"yesterday","sellers":[]}]}'), fetchedAtMs: now), throwsFormatException);
+    expect(
+      () => parseQintar(
+        utf8.encode('{"success":false,"data":{}}'),
+        fetchedAtMs: now,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => parseQintar(
+        utf8.encode(
+          '{"success":true,"data":{"gold":{"K24":{"buy":1.234,"sell":2}}}}',
+        ),
+        fetchedAtMs: now,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => parseQintar(
+        utf8.encode(
+          '{"success":true,"data":{"gold":{"K24":{"buy":2,"sell":1}}}}',
+        ),
+        fetchedAtMs: now,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => parseDaleelak(
+        utf8.encode(
+          '{"schemaVersion":1,"assets":[{"slug":"gold-24k","unit":"EGP/g","observedAt":"yesterday","sellers":[]}]}',
+        ),
+        fetchedAtMs: now,
+      ),
+      throwsFormatException,
+    );
   });
 
   test('unapproved providers cannot be selected or contacted by the production controller', () {
     expect(approvedSources, isEmpty);
-    final candidate = QuoteSet(source: QuoteSource.daleelak, fetchedAtMs: now, prices: {24: (dealer: null, quotedAtMs: now, buy: 1, sell: 2, stale: false)});
-    expect(selectQuotes([candidate], now), same(candidate)); // Pure ranking; repository applies source gate.
+    final candidate = QuoteSet(
+      source: QuoteSource.daleelak,
+      fetchedAtMs: now,
+      prices: {
+        24: (dealer: null, quotedAtMs: now, buy: 1, sell: 2, stale: false),
+      },
+    );
+    expect(
+      selectQuotes([candidate], now),
+      same(candidate),
+    ); // Pure ranking; repository applies source gate.
   });
 }
