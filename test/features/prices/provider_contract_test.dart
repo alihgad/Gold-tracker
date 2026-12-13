@@ -33,6 +33,24 @@ void main() {
       () => parseDaleelak(body('', unit: 'USD/g'), fetchedAtMs: now),
       throwsFormatException,
     );
+    expect(
+      () => parseQintar(
+        utf8.encode(
+          '{"success":true,"data":{"gold":{"K24":{"buy":"1.00","sell":2}}}}',
+        ),
+        fetchedAtMs: now,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => parseDaleelak(
+        utf8.encode(
+          '{"schemaVersion":"1","assets":[{"slug":"gold-24k","unit":"EGP/g","sellers":[{"seller":"A","buy":1,"sell":2}]}]}',
+        ),
+        fetchedAtMs: now,
+      ),
+      throwsFormatException,
+    );
   });
 
   test('Qintar maps documented karats and quote timestamp', () {

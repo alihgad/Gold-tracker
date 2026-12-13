@@ -1,4 +1,5 @@
 import '../../security/application/lock_controller.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,7 +13,7 @@ class SettingsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = AppLocalizations.of(context)!;
-    final policy=ref.watch(lockProvider).asData?.value;
+    final policy = ref.watch(lockProvider).asData?.value;
     return ref
         .watch(preferencesProvider)
         .when(
@@ -114,18 +115,33 @@ class SettingsPage extends ConsumerWidget {
                         ),
                     ],
                   ),
-                  const Divider(height:32),
+                  const Divider(height: 32),
                   SwitchListTile.adaptive(
-                    contentPadding:EdgeInsets.zero,
-                    title:Text(text.lock),
-                    value:policy?.enabled??false,
-                    onChanged:policy==null||policy.busy?null:(enabled)async{
-                      final ok=await ref.read(lockProvider.notifier).configure(enabled,text.authenticate);
-                      if(!ok&&context.mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text(text.enroll)));
-                    },
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(text.lock),
+                    value: policy?.enabled ?? false,
+                    onChanged: policy == null || policy.busy
+                        ? null
+                        : (enabled) async {
+                            final ok = await ref
+                                .read(lockProvider.notifier)
+                                .configure(enabled, text.authenticate);
+                            if (!ok && context.mounted)
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(text.enroll)),
+                              );
+                          },
                   ),
-                  ListTile(contentPadding: EdgeInsets.zero, leading:const Icon(Icons.folder_outlined),title:Text(text.backup),onTap:()=>context.push('/backup')),
-                  Text(text.storage,style:Theme.of(context).textTheme.bodySmall),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.folder_outlined),
+                    title: Text(text.backup),
+                    onTap: () => context.push('/backup'),
+                  ),
+                  Text(
+                    text.storage,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ],
               ),
             ),

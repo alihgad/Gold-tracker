@@ -1,3 +1,8 @@
+import '../features/ledger/presentation/trade_detail.dart';
+import '../features/ledger/presentation/trade_form.dart';
+import '../features/backup/presentation/backup.dart';
+import '../features/prices/presentation/prices.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -77,6 +82,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) =>
             TransactionDetailPage(transactionId: state.pathParameters['id']!),
       ),
+      GoRoute(path: '/prices', builder: (_, _) => const PricesPage()),
+      GoRoute(path: '/backup', builder: (_, _) => const BackupPage()),
+      GoRoute(
+        path: '/trade/new',
+        builder: (_, state) =>
+            TradeFormPage(sell: state.uri.queryParameters['kind'] == 'sell'),
+      ),
+      GoRoute(
+        path: '/trade/:id/edit',
+        builder: (_, state) =>
+            TradeFormPage(transactionId: state.pathParameters['id']),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             GoldShell(navigationShell: navigationShell),
@@ -114,6 +131,8 @@ String _safeRoot(String path) {
       path == '/transactions' ||
       path == '/analytics' ||
       path == '/settings' ||
+      path == '/prices' ||
+      path == '/backup' ||
       path == '/profile') {
     return path;
   }
@@ -154,21 +173,6 @@ final class SettingsErrorPage extends ConsumerWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-final class TransactionDetailPage extends StatelessWidget {
-  const TransactionDetailPage({super.key, required this.transactionId});
-
-  final String transactionId;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = AppLocalizations.of(context)!;
-    return Scaffold(
-      appBar: AppBar(title: Text(text.details)),
-      body: Center(child: Text(text.transactions)),
     );
   }
 }

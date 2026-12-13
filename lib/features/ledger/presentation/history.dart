@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../../shared/amount_text.dart';
 import '../application/ledger_controller.dart';
 import '../domain/replay.dart';
 import 'trade_ui.dart';
@@ -57,12 +58,14 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                 children: [
                   for (final kind in [null, ...Kind.values])
                     ChoiceChip(
+                      key: ValueKey('filter-kind-${kind?.name ?? 'all'}'),
                       label: Text(kind == null ? t.all : t.kindLabel(kind)),
                       selected: _kind == kind,
                       onSelected: (_) => setState(() => _kind = kind),
                     ),
                   for (final karat in [null, ...karats])
                     ChoiceChip(
+                      key: ValueKey('filter-karat-${karat ?? 'all'}'),
                       label: Text(
                         karat == null
                             ? '${t.karat}: ${t.all}'
@@ -105,10 +108,14 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                       title: Text(
                         '${t.kindLabel(record.trade.kind)} · ${t.karatLabel(record.trade.karat)}',
                       ),
-                      subtitle: Text(
-                        '${t.mass(record.trade.mg)} · ${t.instant(record.trade.timeMs)}',
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          AmountText(t.mass(record.trade.mg)),
+                          Text(t.instant(record.trade.timeMs)),
+                        ],
                       ),
-                      trailing: Text(t.money(record.trade.total)),
+                      trailing: AmountText(t.money(record.trade.total)),
                       onTap: () =>
                           context.push('/transactions/${record.trade.id}'),
                     ),

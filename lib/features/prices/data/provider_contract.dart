@@ -42,7 +42,7 @@ dynamic _parseExactJson(List<int> bytes) {
           i++;
       }
       final token = input.substring(start, i + 1);
-      out.write(jsonEncode(token));
+      out.write(jsonEncode('§$token'));
     } else {
       out.write(c);
     }
@@ -51,16 +51,20 @@ dynamic _parseExactJson(List<int> bytes) {
 }
 
 int _money(dynamic value) {
-  if (value is! String || !RegExp(r'^\d+(?:\.\d{1,2})?$').hasMatch(value)) {
+  if (value is! String || !value.startsWith('§')) {
+    throw const FormatException('price must be a JSON number');
+  }
+  final token = value.substring(1);
+  if (!RegExp(r'^\d+(?:\.\d{1,2})?$').hasMatch(token)) {
     throw const FormatException('invalid price token');
   }
-  final parts = value.split('.');
+  final parts = token.split('.');
   final cents =
-      int.parse(parts[0]) * 100 +
-      int.parse((parts.length == 1 ? '' : parts[1]).padRight(2, '0'));
-  if (cents <= 0 || cents > 9007199254740991)
+      BigInt.parse(parts[0]) * BigInt.from(100) +
+      BigInt.parse((parts.length == 1 ? '' : parts[1]).padRight(2, '0'));
+  if (cents <= BigInt.zero || cents > BigInt.from(9007199254740991))
     throw const FormatException('invalid price');
-  return cents;
+  return cents.toInt();
 }
 
 int? _time(dynamic value) {
@@ -74,7 +78,7 @@ int? _time(dynamic value) {
 
 QuoteSet parseDaleelak(List<int> bytes, {required int fetchedAtMs}) {
   final root = _parseExactJson(bytes);
-  if (root is! Map || root['schemaVersion'] != '1' || root['assets'] is! List)
+  if (root is! Map || root['schemaVersion'] != '§1' || root['assets'] is! List)
     throw const FormatException('invalid feed');
   final rows = <int, Quote>{};
   for (final asset in root['assets'] as List) {

@@ -1,3 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../features/analytics/presentation/analytics.dart';
+import '../features/portfolio/presentation/home.dart';
+import '../features/portfolio/presentation/portfolio.dart';
+import '../features/ledger/presentation/history.dart';
+import '../features/settings/application/preferences.dart';
+import '../features/prices/application/refresh_controller.dart';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -6,13 +15,16 @@ import '../l10n/app_localizations.dart';
 
 enum TabKind { home, portfolio, transactions, analytics, settings }
 
-class GoldShell extends StatelessWidget {
+class GoldShell extends ConsumerWidget {
   const GoldShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(quotesProvider);
+    final hidden =
+        ref.watch(preferencesProvider).asData?.value.hideBalances ?? true;
     final text = AppLocalizations.of(context)!;
     final labels = [
       text.home,
@@ -29,7 +41,31 @@ class GoldShell extends StatelessWidget {
       Icons.settings_outlined,
     ];
     return Scaffold(
-      appBar: AppBar(title: Text(labels[navigationShell.currentIndex])),
+      appBar: AppBar(
+        title: Text(labels[navigationShell.currentIndex]),
+        actions: [
+          if (navigationShell.currentIndex != 4)
+            IconButton(
+              tooltip: hidden ? text.show : text.hide,
+              icon: Icon(
+                hidden
+                    ? Icons.visibility_outlined
+                    : Icons.visibility_off_outlined,
+              ),
+              onPressed: () async {
+                try {
+                  await ref
+                      .read(preferencesProvider.notifier)
+                      .setHideBalances(!hidden);
+                } catch (_) {
+                  if (context.mounted)
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(text.failed)));
+                }
+              },
+            ),
+        ],
+      ),
       body: navigationShell,
       bottomNavigationBar: SafeArea(
         top: false,
@@ -110,35 +146,15 @@ class TabPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (kind == TabKind.settings) return const SettingsPage();
-    final text = AppLocalizations.of(context)!;
-    final labels = [
-      text.home,
-      text.portfolio,
-      text.transactions,
-      text.analytics,
-      text.settings,
-    ];
-    final icons = [
-      Icons.home_outlined,
-      Icons.account_balance_wallet_outlined,
-      Icons.receipt_long_outlined,
-      Icons.show_chart,
-      Icons.settings_outlined,
-    ];
-    final index = TabKind.values.indexOf(kind);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icons[index], size: 40),
-            const SizedBox(height: 16),
-            Text(labels[index], key: ValueKey('tab-page-${kind.name}')),
-          ],
-        ),
-      ),
+    return KeyedSubtree(
+      key: ValueKey('tab-page-${kind.name}'),
+      child: switch (kind) {
+        TabKind.settings => const SettingsPage(),
+        TabKind.home => const HomePage(),
+        TabKind.portfolio => const PortfolioPage(),
+        TabKind.transactions => const HistoryPage(),
+        TabKind.analytics => const AnalyticsPage(),
+      },
     );
   }
 }

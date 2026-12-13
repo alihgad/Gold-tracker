@@ -29,6 +29,8 @@ class PortfolioSummary extends ConsumerWidget {
     final hidden =
         ref.watch(preferencesProvider).asData?.value.hideBalances ?? true;
     final buys = ref.watch(dealerBuysProvider);
+    final quoteState = ref.watch(quotesProvider);
+    final quoteSet = quoteState.asData?.value;
     return state.when(
       loading: () =>
           Center(child: CircularProgressIndicator(semanticsLabel: t.loading)),
@@ -52,6 +54,13 @@ class PortfolioSummary extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              EntryActions(
+                hasPurchases: state.asData?.value.records.any(
+                      (r) => r.trade.kind == Kind.buy,
+                    ) ??
+                    false,
+              ),
+              const SizedBox(height: 16),
               if (hidden)
                 Center(
                   child: FilledButton.icon(
@@ -63,9 +72,10 @@ class PortfolioSummary extends ConsumerWidget {
                             .read(preferencesProvider.notifier)
                             .setHideBalances(false);
                       } catch (_) {
-                        if (context.mounted)
+                        if (context.mounted) {
                           ScaffoldMessenger.of(context)
                               .showSnackBar(SnackBar(content: Text(t.failed)));
+                        }
                       }
                     },
                   ),
@@ -76,48 +86,61 @@ class PortfolioSummary extends ConsumerWidget {
                   children: [
                     if (!held)
                       Text(
-                        hasTrades ? t.closed : t.noPosition,
+                        hasTrades ? t.closed : t.empty,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
-                    if (held) ...[
-                      Metric(
-                        t.weight,
-                        t.mass(summary.holdings.mg),
-                        emphasis: true,
-                      ),
-                      Metric(t.cost, t.money(summary.holdings.cost)),
-                      if (summary.holdings.averageCostPerGram
-                          case final average?)
-                        Metric(t.average, t.money(average)),
-                      Metric(t.value, t.money(summary.value)),
-                      Metric(
-                        t.unrealized,
-                        t.money(summary.unrealized, signed: true),
-                      ),
-                      Metric(
-                        t.combined,
-                        t.money(summary.combined, signed: true),
-                      ),
-                    ],
+                    Metric(
+                      t.weight,
+                      t.mass(summary.holdings.mg),
+                      emphasis: true,
+                    ),
+                    Metric(t.cost, t.money(summary.holdings.cost)),
+                    if (summary.holdings.averageCostPerGram case final average?)
+                      Metric(t.average, t.money(average)),
+                    Metric(t.value, t.money(summary.value)),
+                    Metric(
+                      t.unrealized,
+                      summary.basisPoints == null
+                          ? t.money(summary.unrealized, signed: true)
+                          : '${t.money(summary.unrealized, signed: true)} · ${t.percent(summary.basisPoints!)}',
+                    ),
+                    Metric(t.combined, t.money(summary.combined, signed: true)),
                     Metric(
                       t.realized,
                       t.money(summary.holdings.realized, signed: true),
                     ),
-                    if (summary.holdings.cost > 0)
-                      Metric(t.purchases, t.money(summary.holdings.purchases)),
-                    if (summary.holdings.proceeds > 0)
-                      Metric(t.proceeds, t.money(summary.holdings.proceeds)),
+                    Metric(t.purchases, t.money(summary.holdings.purchases)),
+                    Metric(t.proceeds, t.money(summary.holdings.proceeds)),
                   ],
                 ),
+                for (final karat in karats)
+                  if ((ledger.positions[karat]?.mg ?? 0) > 0) ...[
+                    const SizedBox(height: 12),
+                    InfoCard(
+                      children: [
+                        Text(t.karatLabel(karat), style: Theme.of(context).textTheme.titleMedium),
+                        Metric(t.weight, t.mass(ledger.positions[karat]!.mg)),
+                        Metric(t.cost, t.money(ledger.positions[karat]!.cost)),
+                        Metric(t.value, t.money(valuePosition(ledger.positions[karat]!, buys[karat]).value)),
+                        Metric(t.realized, t.money(ledger.positions[karat]!.realized, signed: true)),
+                      ],
+                    ),
+                  ],
               ],
-              const SizedBox(height: 16),
-              EntryActions(
-                hasPurchases: ledger.records.any(
-                  (r) => r.trade.kind == Kind.buy,
-                ),
-              ),
               if (home) ...[
-                const SizedBox(height: 16),
+                if (quoteSet == null)
+                  Text(quoteState.hasError ? t.offline : t.unavailable)
+                else ...[
+                  Text('${t.source}: ${quoteSet.source.name}'),
+                  Text('${t.updated}: ${quoteSet.observedAtMs == null ? t.unknown : t.instant(quoteSet.observedAtMs!)}'),
+                  Text('${t.fetched}: ${t.instant(quoteSet.fetchedAtMs)}'),
+                ],
+                TextButton.icon(
+                  key: const ValueKey('refresh-prices'),
+                  onPressed: quoteState.isLoading ? null : () => ref.read(quotesProvider.notifier).refresh(),
+                  icon: const Icon(Icons.refresh),
+                  label: Text(t.refresh),
+                ),
                 const QuoteCredit(),
                 TextButton.icon(
                   onPressed: () => context.push('/prices'),

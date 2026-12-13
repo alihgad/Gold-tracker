@@ -1,10 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/app_localizations.dart';
+import '../../ledger/presentation/trade_ui.dart';
 import '../application/refresh_controller.dart';
 import '../domain/quote_set.dart';
 
@@ -26,60 +25,14 @@ class QuoteCredit extends StatelessWidget {
   );
 }
 
-class PricesPage extends ConsumerStatefulWidget {
+class PricesPage extends ConsumerWidget {
   const PricesPage({super.key});
-
   @override
-  ConsumerState<PricesPage> createState() => _PricesPageState();
-}
-
-class _PricesPageState extends ConsumerState<PricesPage>
-    with WidgetsBindingObserver {
-  Timer? _timer;
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-    _startForegroundChecks();
-  }
-
-  void _startForegroundChecks() {
-    _timer?.cancel();
-    unawaited(ref.read(quotesProvider.notifier).refresh());
-    _timer = Timer.periodic(const Duration(minutes: 5), (_) {
-      if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
-        unawaited(ref.read(quotesProvider.notifier).refresh());
-      }
-    });
-  }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
-      unawaited(ref.read(quotesProvider.notifier).refresh());
-      _timer ??= Timer.periodic(
-        const Duration(minutes: 5),
-        (_) => unawaited(ref.read(quotesProvider.notifier).refresh()),
-      );
-    } else {
-      _timer?.cancel();
-      _timer = null;
-    }
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
     final quoteState = ref.watch(quotesProvider);
     final set = quoteState.asData?.value;
+    final failure = ref.watch(quotesProvider.notifier).failure;
     final now = DateTime.now().millisecondsSinceEpoch;
     return Scaffold(
       appBar: AppBar(title: Text(l.prices)),
@@ -89,6 +42,7 @@ class _PricesPageState extends ConsumerState<PricesPage>
           padding: const EdgeInsets.all(16),
           children: [
             Text(l.indicative),
+            Text(l.priceUnit),
             const SizedBox(height: 12),
             if (quoteState.isLoading && set == null)
               const Center(child: CircularProgressIndicator())
@@ -102,13 +56,18 @@ class _PricesPageState extends ConsumerState<PricesPage>
               Text(
                 set.observedAtMs == null
                     ? l.unknown
-                    : '${l.updated}: ${DateTime.fromMillisecondsSinceEpoch(set.observedAtMs!, isUtc: true).toLocal()}',
+                    : '${l.updated}: ${l.instant(set.observedAtMs!)}',
               ),
-              Text(
-                '${l.fetched}: ${DateTime.fromMillisecondsSinceEpoch(set.fetchedAtMs, isUtc: true).toLocal()}',
-              ),
+              Text('${l.fetched}: ${l.instant(set.fetchedAtMs)}'),
             ],
-            if (quoteState.hasError && set != null) Text(l.offline),
+            if (quoteState.hasError || failure != null)
+              Text(switch (failure) {
+                QuoteFailure.rateLimit => l.rateLimit,
+                QuoteFailure.timeout => l.timeout,
+                QuoteFailure.storage => l.storageFailed,
+                QuoteFailure.invalid => l.failed,
+                _ => l.offline,
+              }),
             const QuoteCredit(),
             TextButton.icon(
               onPressed: quoteState.isLoading
@@ -144,29 +103,26 @@ class _PriceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    child: ListTile(
-      title: Text('$karatKaratLabel'),
-      subtitle: quote?.dealer == null
-          ? null
-          : Text('${labels.dealer}: ${quote!.dealer}'),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${labels.dealerBuy}: ${_value(quote?.buy)} ${labels.priceUnit}',
+            labels.karatLabel(karat),
+            style: Theme.of(context).textTheme.titleMedium,
           ),
-          Text(
-            '${labels.dealerSell}: ${_value(quote?.sell)} ${labels.priceUnit}',
-          ),
+          if (quote?.quotedAtMs case final ms?)
+            Text('${labels.updated}: ${labels.instant(ms)}'),
+          if (quote?.dealer != null) Text('${labels.dealer}: ${quote!.dealer}'),
+          const SizedBox(height: 8),
+          Text('${labels.dealerBuy}: ${_value(quote?.buy)}'),
+          Text('${labels.dealerSell}: ${_value(quote?.sell)}'),
         ],
       ),
     ),
   );
 
-  String get karatKaratLabel => '$karatKarat';
-  String get karatKarat => '${karat}K';
-  String _value(int? amount) => amount == null
-      ? labels.unavailable
-      : '${(amount / 100).toStringAsFixed(2)} EGP/g';
+  String _value(int? amount) =>
+      amount == null ? labels.unavailable : labels.money(amount);
 }

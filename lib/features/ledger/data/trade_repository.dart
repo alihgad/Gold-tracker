@@ -1,4 +1,5 @@
 import '../../analytics/data/snapshots.dart';
+
 import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database.dart';
@@ -23,8 +24,23 @@ final class TradeRepository {
   int _revision = 0;
   Future<void> _tail = Future.value();
 
+  bool _retired = false;
+
+  /// A preview cannot overwrite a trade queued before confirmation.
+  /// Any later operations holding this obsolete repository must retry.
+  Future<T> replace<T>(int expectedRevision, Future<T> Function() operation) =>
+      _serialize(() async {
+        if (expectedRevision != _revision) throw TradeConflict.revisionChanged;
+        final result = await operation();
+        _retired = true;
+        return result;
+      });
+
   Future<T> _serialize<T>(Future<T> Function() operation) {
-    final result = _tail.then((_) => operation());
+    final result = _tail.then<T>((_) {
+      if (_retired) throw TradeConflict.revisionChanged;
+      return operation();
+    });
     _tail = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     return result;
   }
@@ -118,7 +134,11 @@ final class TradeRepository {
       committed = await db.transaction((txn) async {
         final affectedFrom = await _write(txn, change, now);
         final snapshot = _snapshot(await _records(txn), now, _revision + 1);
-        await rebuildSnapshots(txn,fromMs:affectedFrom,trades:snapshot.records.map((r)=>r.trade));
+        await rebuildSnapshots(
+          txn,
+          fromMs: affectedFrom,
+          trades: snapshot.records.map((r) => r.trade),
+        );
         return snapshot;
       });
     } on DatabaseException catch (error) {

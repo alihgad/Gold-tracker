@@ -26,38 +26,46 @@ void main() {
     container.dispose();
   });
 
-  testWidgets('five tabs retain their route and detail back returns to tab', (
-    tester,
-  ) async {
-    final container = createAppContainer(onboardingComplete: true);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(container: container, child: const GoldApp()),
-    );
-    await tester.pump();
-    await tester.pump();
-    expect(find.byKey(const ValueKey('tab-page-home')), findsOneWidget);
-    for (var i = 0; i < 5; i++) {
-      expect(find.byKey(ValueKey('tab-$i')), findsOneWidget);
-    }
+  testWidgets(
+    'five tabs retain their route and missing detail returns to history',
+    (tester) async {
+      final container = createAppContainer(onboardingComplete: true);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(container: container, child: const GoldApp()),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(find.byKey(const ValueKey('tab-page-home')), findsOneWidget);
+      for (var i = 0; i < 5; i++) {
+        expect(find.byKey(ValueKey('tab-$i')), findsOneWidget);
+      }
 
-    await tester.tap(find.byKey(const ValueKey('tab-2')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('tab-page-transactions')), findsOneWidget);
-    unawaited(container.read(appRouterProvider).push('/transactions/42'));
-    await tester.pumpAndSettle();
-    expect(find.text('Transaction details'), findsOneWidget);
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('tab-page-transactions')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('tab-0')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('tab-2')));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('tab-page-transactions')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('tab-2')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('tab-page-transactions')),
+        findsOneWidget,
+      );
+      unawaited(container.read(appRouterProvider).push('/transactions/42'));
+      await tester.pumpAndSettle();
+      expect(find.text('Transaction no longer available'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('tab-page-transactions')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('tab-0')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('tab-2')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('tab-page-transactions')),
+        findsOneWidget,
+      );
 
-    await tester.pumpWidget(const SizedBox.shrink());
-    container.dispose();
-  });
+      await tester.pumpWidget(const SizedBox.shrink());
+      container.dispose();
+    },
+  );
 
   testWidgets('narrow layout keeps all destinations in the scrollable bar', (
     tester,

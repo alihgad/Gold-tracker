@@ -66,6 +66,13 @@ final class PhotoStore {
     await pending.create(exclusive: true);
     try {
       await pending.writeAsBytes(bytes, flush: true);
+      final stagedBytes = await pending.readAsBytes();
+      if (stagedBytes.length != bytes.length ||
+          !Iterable<int>.generate(bytes.length)
+              .every((index) => stagedBytes[index] == bytes[index])) {
+        throw const InvalidProfilePhoto();
+      }
+      await validateProfilePhoto(stagedBytes);
       await pending.rename('${directory.path}/$name');
     } finally {
       await _discard(pending);

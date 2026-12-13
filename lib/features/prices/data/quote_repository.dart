@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database.dart';
+import '../../analytics/data/snapshots.dart';
 import '../domain/quote_set.dart';
 
 Future<List<QuoteSet>> loadQuoteSets(
@@ -84,6 +85,7 @@ class QuoteRepository {
           'stale': q.stale ? 1 : 0,
         });
       }
+      await rebuildSnapshots(tx, fromMs: set.fetchedAtMs, allowed: allowed);
       if (!active()) throw StateError('Refresh canceled');
       return true;
     });

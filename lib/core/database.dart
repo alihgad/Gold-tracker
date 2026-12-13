@@ -1,4 +1,5 @@
 import 'dart:io';
+
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -27,16 +28,16 @@ final class GoldDatabase {
   }
 
   Future<String> _defaultPath() async {
-    final original='${await _factory.getDatabasesPath()}/Gold tracker.db';
+    final original = '${await _factory.getDatabasesPath()}/Gold tracker.db';
     // Never orphan a database from an earlier installation.
-    if(!Platform.isIOS || await _factory.databaseExists(original))return original;
+    if (!Platform.isIOS || await _factory.databaseExists(original))
+      return original;
     return '${(await getApplicationSupportDirectory()).path}/Gold tracker.db';
   }
 
   Future<Database> _open() async {
     try {
-      final path =
-          _path ?? await _defaultPath();
+      final path = _path ?? await _defaultPath();
       return await _factory.openDatabase(
         path,
         options: OpenDatabaseOptions(

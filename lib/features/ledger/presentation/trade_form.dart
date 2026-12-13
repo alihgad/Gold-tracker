@@ -39,9 +39,10 @@ class TradeFormPage extends ConsumerWidget {
                           .read(preferencesProvider.notifier)
                           .setHideBalances(false);
                     } catch (_) {
-                      if (context.mounted)
+                      if (context.mounted) {
                         ScaffoldMessenger.of(context)
                             .showSnackBar(SnackBar(content: Text(t.failed)));
+                      }
                     }
                   },
                 )
@@ -187,8 +188,9 @@ class _EditorState extends ConsumerState<_Editor> {
               ],
             ),
           );
-    if (chosen != null && mounted)
+    if (chosen != null && mounted) {
       _change(() => _when = chosen.millisecondsSinceEpoch);
+    }
   }
 
   Future<void> _save(
@@ -213,11 +215,12 @@ class _EditorState extends ConsumerState<_Editor> {
           .read(ledgerProvider.notifier)
           .apply(mutation, expectedRevision: revision);
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _submitting = false;
           _failure = t.tradeError(e);
         });
+      }
       return;
     }
     if (!mounted) return;
@@ -363,11 +366,12 @@ class _EditorState extends ConsumerState<_Editor> {
                             label: Text(t.modeLabel(m)),
                             selected: _mode == m,
                             onSelected: (selected) {
-                              if (selected)
+                              if (selected) {
                                 _change(() {
                                   _mode = m;
                                   _amount.clear();
                                 });
+                              }
                             },
                           ),
                       ],
@@ -453,8 +457,9 @@ class _EditorState extends ConsumerState<_Editor> {
                                 }
                                 return;
                               }
-                              if (proposal != null)
+                              if (proposal != null) {
                                 _save(proposal, ledger.revision, t);
+                              }
                             },
                       child: Text(_submitting ? t.loading : t.save),
                     ),

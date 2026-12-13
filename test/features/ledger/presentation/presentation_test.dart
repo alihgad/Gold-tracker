@@ -1,0 +1,148 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gold_tracker/features/ledger/application/ledger_controller.dart';
+import 'package:gold_tracker/features/ledger/data/trade_record.dart';
+import 'package:gold_tracker/features/ledger/domain/replay.dart';
+import 'package:gold_tracker/features/ledger/presentation/history.dart';
+import 'package:gold_tracker/features/ledger/presentation/trade_form.dart';
+import 'package:gold_tracker/features/portfolio/presentation/portfolio.dart';
+import 'package:gold_tracker/features/prices/application/refresh_controller.dart';
+import 'package:gold_tracker/features/settings/application/preferences.dart';
+import 'package:gold_tracker/features/settings/data/settings_repository.dart';
+import 'package:gold_tracker/l10n/app_localizations.dart';
+
+void main() {
+  testWidgets(
+    'history orders newest tied ID first and filters by both fields',
+    (tester) async {
+      final records = [
+        _record(1, Kind.buy, 24, 5000, 600000, 0),
+        _record(2, Kind.sell, 24, 1000, 550000, 1000),
+        _record(3, Kind.buy, 21, 2500, 500000, 1000),
+      ];
+      await tester.pumpWidget(_app(const HistoryPage(), records: records));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('transaction-3')), findsOneWidget);
+      expect(find.byKey(const ValueKey('transaction-2')), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('transaction-3'))).dy,
+        lessThan(
+          tester.getTopLeft(find.byKey(const ValueKey('transaction-2'))).dy,
+        ),
+      );
+      await tester.tap(find.text('Sell gold').first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('transaction-2')), findsOneWidget);
+      expect(find.byKey(const ValueKey('transaction-1')), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('filter-karat-21')));
+      await tester.pumpAndSettle();
+      expect(find.text('No matching transactions'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'trade form clears mode-dependent amount and focuses validation errors',
+    (tester) async {
+      await tester.pumpWidget(_app(const TradeFormPage(), records: const []));
+      await tester.pumpAndSettle();
+      final amount = find.byKey(const ValueKey('trade-amount'));
+      await tester.enterText(amount, '12.34');
+      await tester.tap(find.byKey(const ValueKey('mode-total')));
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(amount).controller!.text, isEmpty);
+      await tester.tap(find.byKey(const ValueKey('save-trade')));
+      await tester.pumpAndSettle();
+      expect(find.text('Enter a valid positive amount'), findsWidgets);
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const ValueKey('trade-weight')))
+            .focusNode!
+            .hasFocus,
+        isTrue,
+      );
+    },
+  );
+
+  testWidgets(
+    'portfolio retains realized loss and marks unquoted holding unavailable',
+    (tester) async {
+      final records = [
+        _record(1, Kind.buy, 24, 2000, 70000, 0),
+        _record(2, Kind.sell, 24, 1000, 50000, 1000),
+      ];
+      await tester.pumpWidget(_app(const PortfolioPage(), records: records));
+      await tester.pumpAndSettle();
+      expect(find.text('Price unavailable'), findsWidgets);
+      expect(find.textContaining('-200.00'), findsWidgets);
+      expect(find.text('Estimated sale value'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'empty and fully sold portfolios keep zero valuation and realized loss',
+    (tester) async {
+      await tester.pumpWidget(_app(const PortfolioPage(), records: const []));
+      await tester.pumpAndSettle();
+      expect(find.text('No gold recorded yet'), findsOneWidget);
+      expect(find.text('Estimated sale value'), findsOneWidget);
+      expect(find.textContaining('0.00'), findsWidgets);
+
+      final soldAtLoss = [
+        _record(1, Kind.buy, 24, 1000, 70000, 0),
+        _record(2, Kind.sell, 24, 1000, 50000, 1000),
+      ];
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(_app(const PortfolioPage(), records: soldAtLoss));
+      await tester.pumpAndSettle();
+      expect(find.text('Sold in full'), findsOneWidget);
+      expect(find.textContaining('-200.00'), findsWidgets);
+    },
+  );
+}
+
+Widget _app(Widget child, {required List<TradeRecord> records}) {
+  final trades = records.map((record) => record.trade).toList();
+  final positions = replay(trades, nowMs: 5000);
+  return ProviderScope(
+    overrides: [
+      ledgerProvider.overrideWithBuild(
+        (ref, _) async => (revision: 0, records: records, positions: positions),
+      ),
+      preferencesProvider.overrideWithBuild(
+        (ref, _) async => const PreferencesSnapshot(
+          locale: Locale('en'),
+          themeMode: ThemeMode.system,
+          onboardingStep: 0,
+          onboardingComplete: true,
+          hideBalances: false,
+        ),
+      ),
+      dealerBuysProvider.overrideWithValue(const <int, int>{}),
+      clockProvider.overrideWithValue(() => 5000),
+    ],
+    child: MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: child),
+    ),
+  );
+}
+
+TradeRecord _record(int id, Kind kind, int karat, int mg, int input, int at) =>
+    TradeRecord.fromRow({
+      'id': id,
+      'kind': kind.name,
+      'karat': karat,
+      'weight_mg': mg,
+      'total_piastres': kind == Kind.buy
+          ? input * mg ~/ 1000
+          : input * mg ~/ 1000,
+      'input_mode': 'per_gram',
+      'input_price_piastres': input,
+      'occurred_at_utc': at,
+      'note': null,
+      'created_at_utc': at,
+      'updated_at_utc': at,
+    });
