@@ -37,14 +37,16 @@ final backupTempDirectoryProvider = Provider<Future<Directory> Function()>(
   (ref) => getTemporaryDirectory,
 );
 
-final encryptedShareProvider = Provider<EncryptedShare>((ref) => (file) async {
-  await SharePlus.instance.share(
-    ShareParams(
-      files: [XFile(file.path)],
-      fileNameOverrides: ['gold-backup.gld'],
-    ),
-  );
-});
+final encryptedShareProvider = Provider<EncryptedShare>(
+  (ref) => (file) async {
+    await SharePlus.instance.share(
+      ShareParams(
+        files: [XFile(file.path)],
+        fileNameOverrides: ['gold-backup.gld'],
+      ),
+    );
+  },
+);
 
 final encryptedPickProvider = Provider<EncryptedPick>((ref) => _pickEncrypted);
 
