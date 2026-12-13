@@ -25,7 +25,12 @@ class GoldShell extends ConsumerWidget {
     final hidden =
         ref.watch(preferencesProvider).asData?.value.hideBalances ?? true;
     final text = AppLocalizations.of(context)!;
-    final labels = [text.home, text.portfolio, text.transactions, text.analytics];
+    final labels = [
+      text.home,
+      text.portfolio,
+      text.transactions,
+      text.analytics,
+    ];
     final icons = [
       Icons.home_outlined,
       Icons.account_balance_wallet_outlined,
@@ -43,10 +48,12 @@ class GoldShell extends ConsumerWidget {
             icon: const Icon(Icons.settings_outlined),
           ),
           IconButton(
-            key: const ValueKey('privacy-toggle'),
+            key: const ValueKey('privacy-action'),
             tooltip: hidden ? text.show : text.hide,
             icon: Icon(
-              hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+              hidden
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
             ),
             onPressed: () async {
               try {
@@ -68,7 +75,8 @@ class GoldShell extends ConsumerWidget {
         top: false,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final compact = constraints.maxWidth < 400 ||
+            final compact =
+                constraints.maxWidth < 400 ||
                 MediaQuery.textScalerOf(context).scale(14) > 18;
             return NavigationBar(
               selectedIndex: navigationShell.currentIndex,

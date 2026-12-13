@@ -41,9 +41,17 @@ void main() {
               ),
             );
             await tester.pumpAndSettle();
-            final settingsTab = find.byKey(const ValueKey('tab-4'));
-            await tester.ensureVisible(settingsTab);
-            await tester.tap(settingsTab);
+            for (var i = 0; i < 4; i++) {
+              final destination = find.byKey(ValueKey('tab-$i'));
+              expect(destination, findsOneWidget);
+              expect(tester.getRect(destination).left, greaterThanOrEqualTo(0));
+              expect(
+                tester.getRect(destination).right,
+                lessThanOrEqualTo(width),
+              );
+            }
+            expect(find.byType(SingleChildScrollView), findsNothing);
+            await tester.tap(find.byKey(const ValueKey('settings-open')));
             await tester.pumpAndSettle();
             final settings = find.byKey(const ValueKey('settings-page'));
             expect(

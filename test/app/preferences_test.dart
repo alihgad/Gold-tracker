@@ -16,7 +16,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    await tester.tap(find.byKey(const ValueKey('tab-4')));
+    await tester.tap(find.byKey(const ValueKey('settings-open')));
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('settings-page')), findsOneWidget);
 
@@ -63,7 +63,7 @@ void main() {
       UncontrolledProviderScope(container: container, child: const GoldApp()),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('tab-4')));
+    await tester.tap(find.byKey(const ValueKey('settings-open')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('privacy-toggle')));
     await tester.pumpAndSettle();

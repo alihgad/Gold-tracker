@@ -19,136 +19,136 @@ class SettingsPage extends ConsumerWidget {
       body: ref
           .watch(preferencesProvider)
           .when(
-          loading: () => Center(
-            child: CircularProgressIndicator(semanticsLabel: text.loading),
-          ),
-          error: (_, _) => Center(child: Text(text.storageFailed)),
-          data: (preferences) => Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 840),
-              child: ListView(
-                key: const ValueKey('settings-page'),
-                padding: const EdgeInsets.all(16),
-                children: [
-                  ListTile(
-                    key: const ValueKey('settings-profile'),
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.person_outline),
-                    title: Text(text.profile),
-                    subtitle: preferences.profileName == null
-                        ? null
-                        : Text(preferences.profileName!),
-                    onTap: () => context.push('/profile'),
-                  ),
-                  SwitchListTile.adaptive(
-                    key: const ValueKey('privacy-toggle'),
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      preferences.hideBalances ? text.show : text.hide,
+            loading: () => Center(
+              child: CircularProgressIndicator(semanticsLabel: text.loading),
+            ),
+            error: (_, _) => Center(child: Text(text.storageFailed)),
+            data: (preferences) => Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 840),
+                child: ListView(
+                  key: const ValueKey('settings-page'),
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    ListTile(
+                      key: const ValueKey('settings-profile'),
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.person_outline),
+                      title: Text(text.profile),
+                      subtitle: preferences.profileName == null
+                          ? null
+                          : Text(preferences.profileName!),
+                      onTap: () => context.push('/profile'),
                     ),
-                    value: preferences.hideBalances,
-                    onChanged: (hidden) => _save(
-                      context,
-                      ref
-                          .read(preferencesProvider.notifier)
-                          .setHideBalances(hidden),
-                      text,
+                    SwitchListTile.adaptive(
+                      key: const ValueKey('privacy-toggle'),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        preferences.hideBalances ? text.show : text.hide,
+                      ),
+                      value: preferences.hideBalances,
+                      onChanged: (hidden) => _save(
+                        context,
+                        ref
+                            .read(preferencesProvider.notifier)
+                            .setHideBalances(hidden),
+                        text,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    text.language,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      ChoiceChip(
-                        key: const ValueKey('language-en'),
-                        label: Text(text.english),
-                        selected: preferences.locale.languageCode == 'en',
-                        onSelected: (_) => _save(
-                          context,
-                          ref
-                              .read(preferencesProvider.notifier)
-                              .setLanguage(const Locale('en')),
-                          text,
-                        ),
-                      ),
-                      ChoiceChip(
-                        key: const ValueKey('language-ar'),
-                        label: Text(text.arabic),
-                        selected: preferences.locale.languageCode == 'ar',
-                        onSelected: (_) => _save(
-                          context,
-                          ref
-                              .read(preferencesProvider.notifier)
-                              .setLanguage(const Locale('ar')),
-                          text,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    text.theme,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final mode in ThemeMode.values)
+                    const SizedBox(height: 24),
+                    Text(
+                      text.language,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
                         ChoiceChip(
-                          key: ValueKey('theme-${mode.name}'),
-                          label: Text(_themeLabel(text, mode)),
-                          selected: preferences.themeMode == mode,
+                          key: const ValueKey('language-en'),
+                          label: Text(text.english),
+                          selected: preferences.locale.languageCode == 'en',
                           onSelected: (_) => _save(
                             context,
                             ref
                                 .read(preferencesProvider.notifier)
-                                .setTheme(mode),
+                                .setLanguage(const Locale('en')),
                             text,
                           ),
                         ),
-                    ],
-                  ),
-                  const Divider(height: 32),
-                  SwitchListTile.adaptive(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(text.lock),
-                    value: policy?.enabled ?? false,
-                    onChanged: policy == null || policy.busy
-                        ? null
-                        : (enabled) async {
-                            final ok = await ref
-                                .read(lockProvider.notifier)
-                                .configure(enabled, text.authenticate);
-                            if (!ok && context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text(text.enroll)),
-                              );
-                            }
-                          },
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.folder_outlined),
-                    title: Text(text.backup),
-                    onTap: () => context.push('/backup'),
-                  ),
-                  Text(
-                    text.storage,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ],
+                        ChoiceChip(
+                          key: const ValueKey('language-ar'),
+                          label: Text(text.arabic),
+                          selected: preferences.locale.languageCode == 'ar',
+                          onSelected: (_) => _save(
+                            context,
+                            ref
+                                .read(preferencesProvider.notifier)
+                                .setLanguage(const Locale('ar')),
+                            text,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      text.theme,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final mode in ThemeMode.values)
+                          ChoiceChip(
+                            key: ValueKey('theme-${mode.name}'),
+                            label: Text(_themeLabel(text, mode)),
+                            selected: preferences.themeMode == mode,
+                            onSelected: (_) => _save(
+                              context,
+                              ref
+                                  .read(preferencesProvider.notifier)
+                                  .setTheme(mode),
+                              text,
+                            ),
+                          ),
+                      ],
+                    ),
+                    const Divider(height: 32),
+                    SwitchListTile.adaptive(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(text.lock),
+                      value: policy?.enabled ?? false,
+                      onChanged: policy == null || policy.busy
+                          ? null
+                          : (enabled) async {
+                              final ok = await ref
+                                  .read(lockProvider.notifier)
+                                  .configure(enabled, text.authenticate);
+                              if (!ok && context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(text.enroll)),
+                                );
+                              }
+                            },
+                    ),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.folder_outlined),
+                      title: Text(text.backup),
+                      onTap: () => context.push('/backup'),
+                    ),
+                    Text(
+                      text.storage,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
           ),
     );
   }

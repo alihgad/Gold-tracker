@@ -27,7 +27,7 @@ void main() {
   });
 
   testWidgets(
-    'five tabs retain their route and missing detail returns to history',
+    'four tabs retain their route and settings returns to selected tab',
     (tester) async {
       final container = createAppContainer(onboardingComplete: true);
       await tester.pumpWidget(
@@ -36,11 +36,20 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.byKey(const ValueKey('tab-page-home')), findsOneWidget);
-      for (var i = 0; i < 5; i++) {
+      for (var i = 0; i < 4; i++) {
         expect(find.byKey(ValueKey('tab-$i')), findsOneWidget);
       }
 
       await tester.tap(find.byKey(const ValueKey('tab-2')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('tab-page-transactions')),
+        findsOneWidget,
+      );
+      await tester.tap(find.byKey(const ValueKey('settings-open')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('settings-page')), findsOneWidget);
+      await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('tab-page-transactions')),
@@ -67,7 +76,7 @@ void main() {
     },
   );
 
-  testWidgets('narrow layout keeps all destinations in the scrollable bar', (
+  testWidgets('narrow layout keeps four fixed destinations visible', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 720);
@@ -84,9 +93,13 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    for (var i = 0; i < 5; i++) {
-      expect(find.byKey(ValueKey('tab-$i')), findsOneWidget);
+    for (var i = 0; i < 4; i++) {
+      final destination = find.byKey(ValueKey('tab-$i'));
+      expect(destination, findsOneWidget);
+      expect(tester.getRect(destination).left, greaterThanOrEqualTo(0));
+      expect(tester.getRect(destination).right, lessThanOrEqualTo(320));
     }
+    expect(find.byType(SingleChildScrollView), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     container.dispose();
