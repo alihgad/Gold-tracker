@@ -14,7 +14,6 @@ const _createdAt = _firstInstant + 1;
 const _correctedAt = _firstInstant + 2;
 const _secondPurchase = _firstInstant + 10;
 const _saleInstant = _firstInstant + 20;
-const _resetBeforeSeed = bool.fromEnvironment('GOLD_T31_RESET');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -27,9 +26,6 @@ Future<void> main() async {
     await folder.create(recursive: true);
     final path = '${folder.path}/journey.db';
     final databaseFile = File(path);
-    if (_resetBeforeSeed && await databaseFile.exists()) {
-      await databaseFactory.deleteDatabase(path);
-    }
     if (!await databaseFile.exists()) {
       await _seed(path);
       debugPrintSynchronously('GOLD_T31_SEED_OK');

@@ -126,10 +126,11 @@ class SettingsPage extends ConsumerWidget {
                             final ok = await ref
                                 .read(lockProvider.notifier)
                                 .configure(enabled, text.authenticate);
-                            if (!ok && context.mounted)
+                            if (!ok && context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(content: Text(text.enroll)),
                               );
+                            }
                           },
                   ),
                   ListTile(

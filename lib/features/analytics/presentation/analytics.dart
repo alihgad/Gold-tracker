@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../../features/ledger/application/ledger_controller.dart';
 import '../../../features/ledger/presentation/trade_ui.dart';
@@ -59,69 +60,76 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
 
     return SafeArea(
       child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _rangeChip(l.week, 7),
-                _rangeChip(l.month, 30),
-                _rangeChip(l.all, null),
-              ],
+        padding: const EdgeInsets.all(16),
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _rangeChip(l.week, 7),
+              _rangeChip(l.month, 30),
+              _rangeChip(l.all, null),
+            ],
+          ),
+          const SizedBox(height: 16),
+          if (state.isLoading && points == null)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: CircularProgressIndicator(semanticsLabel: l.loading),
+              ),
+            )
+          else if (state.hasError && points == null)
+            _Failure(
+              onRetry: () => ref.invalidate(analyticsPointsProvider),
+              label: l,
+            )
+          else if (points == null || points.isEmpty)
+            Text(l.noHistory, key: const ValueKey('analytics-no-history'))
+          else if (visible.isEmpty)
+            Text(l.noRange, key: const ValueKey('analytics-no-range'))
+          else ...[
+            if (hidden)
+              _RevealBalances(
+                onReveal: () {
+                  _reveal(l);
+                },
+                label: l,
+              ),
+            _ChartCard(
+              title: l.value,
+              label: l.value,
+              color: Theme.of(context).colorScheme.primary,
+              points: visible,
+              value: (point) => point.amount,
+              hidden: hidden,
+              rangeDays: _rangeDays,
+              labelForX: (x) => DateFormat.MMMd(l.localeName).format(
+                DateTime.fromMillisecondsSinceEpoch(_axisInstant(visible, x)),
+              ),
             ),
             const SizedBox(height: 16),
-            if (state.isLoading && points == null)
-              Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: CircularProgressIndicator(semanticsLabel: l.loading),
-                ),
-              )
-            else if (state.hasError && points == null)
-              _Failure(
-                onRetry: () => ref.invalidate(analyticsPointsProvider),
-                label: l,
-              )
-            else if (points == null || points.isEmpty)
-              Text(l.noHistory, key: const ValueKey('analytics-no-history'))
-            else if (visible.isEmpty)
-              Text(l.noRange, key: const ValueKey('analytics-no-range'))
-            else ...[
-              if (hidden)
-                _RevealBalances(onReveal: () { _reveal(l); }, label: l),
-              _ChartCard(
-                title: l.value,
-                label: l.value,
-                color: Theme.of(context).colorScheme.primary,
-                points: visible,
-                value: (point) => point.amount,
-                hidden: hidden,
-                rangeDays: _rangeDays,
-                labelForX: (x) => l.instant(_axisInstant(visible, x)),
+            _GainCard(
+              points: visible,
+              hidden: hidden,
+              rangeDays: _rangeDays,
+              label: l,
+            ),
+            if (state.hasError) ...[
+              const SizedBox(height: 12),
+              Text(l.failed),
+              TextButton(
+                onPressed: () => ref.invalidate(analyticsPointsProvider),
+                child: Text(l.retry),
               ),
-              const SizedBox(height: 16),
-              _GainCard(
-                points: visible,
-                hidden: hidden,
-                rangeDays: _rangeDays,
-                label: l,
-              ),
-              if (state.hasError) ...[
-                const SizedBox(height: 12),
-                Text(l.failed),
-                TextButton(
-                  onPressed: () => ref.invalidate(analyticsPointsProvider),
-                  child: Text(l.retry),
-                ),
-              ],
-              const SizedBox(height: 24),
-              Text(l.chartList, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 8),
-              for (final point in visible.reversed)
-                _PointTile(point: point, label: l),
             ],
+            const SizedBox(height: 24),
+            Text(l.chartList, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            for (final point in visible.reversed)
+              _PointTile(point: point, label: l),
           ],
+        ],
       ),
     );
   }
@@ -244,8 +252,9 @@ class _GainCard extends StatelessWidget {
   }
 }
 
-Widget _legend(Color color, String label) => Row(
-  mainAxisSize: MainAxisSize.min,
+Widget _legend(Color color, String label) => Wrap(
+  crossAxisAlignment: WrapCrossAlignment.center,
+  spacing: 8,
   children: [
     Container(width: 16, height: 3, color: color),
     const SizedBox(width: 8),
@@ -256,7 +265,9 @@ Widget _legend(Color color, String label) => Row(
 class _MaskedChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
+    key: const ValueKey('analytics-masked-chart'),
     label: AppLocalizations.of(context)!.hidden,
+    excludeSemantics: true,
     child: const SizedBox(
       height: 220,
       width: double.infinity,
@@ -293,6 +304,17 @@ Widget _lineChart({
   }
   if (values.isEmpty) return _emptyPlot();
   final bounds = _bounds(values);
+  final bars = <LineChartBarData>[
+    if (fresh.any((spot) => spot != FlSpot.nullSpot))
+      _bar(fresh, primaryColor, width: 3, showDots: false),
+    if (marked.any((spot) => spot != FlSpot.nullSpot))
+      _bar(
+        marked,
+        primaryColor.withValues(alpha: .65),
+        width: 0,
+        showDots: true,
+      ),
+  ];
   return LineChart(
     LineChartData(
       minX: 0,
@@ -308,15 +330,7 @@ Widget _lineChart({
       ),
       titlesData: _titles(labelForX, spans),
       borderData: FlBorderData(show: false),
-      lineBarsData: [
-        _bar(fresh, primaryColor, width: 3, showDots: false),
-        _bar(
-          marked,
-          primaryColor.withValues(alpha: .65),
-          width: 0,
-          showDots: true,
-        ),
-      ],
+      lineBarsData: bars,
     ),
   );
 }
@@ -352,7 +366,19 @@ Widget _gainChart({
       unrealizedMarks.add(isFresh ? FlSpot.nullSpot : FlSpot(x, y));
     }
   }
-  final bounds = _bounds(allValues);
+  final bounds = _bounds(allValues, includeZero: true);
+  final bars = <LineChartBarData>[
+    _bar(realized, realizedColor, width: 3, showDots: false),
+    if (unrealized.any((spot) => spot != FlSpot.nullSpot))
+      _bar(unrealized, unrealizedColor, width: 3, showDots: false),
+    if (unrealizedMarks.any((spot) => spot != FlSpot.nullSpot))
+      _bar(
+        unrealizedMarks,
+        unrealizedColor.withValues(alpha: .65),
+        width: 0,
+        showDots: true,
+      ),
+  ];
   return LineChart(
     LineChartData(
       minX: 0,
@@ -366,18 +392,14 @@ Widget _gainChart({
           strokeWidth: value == 0 ? 1.5 : 1,
         ),
       ),
-      titlesData: _titles((x) => label.instant(_axisInstant(points, x)), spans),
+      titlesData: _titles(
+        (x) => DateFormat.MMMd(
+          label.localeName,
+        ).format(DateTime.fromMillisecondsSinceEpoch(_axisInstant(points, x))),
+        spans,
+      ),
       borderData: FlBorderData(show: false),
-      lineBarsData: [
-        _bar(realized, realizedColor, width: 3, showDots: false),
-        _bar(unrealized, unrealizedColor, width: 3, showDots: false),
-        _bar(
-          unrealizedMarks,
-          unrealizedColor.withValues(alpha: .65),
-          width: 0,
-          showDots: true,
-        ),
-      ],
+      lineBarsData: bars,
     ),
   );
 }
@@ -435,10 +457,18 @@ double _spanDays(List<Point> points, int? rangeDays) {
   return math.max(1, _x(points.last, points.first.at));
 }
 
-(double, double) _bounds(List<double> values) {
-  final min = values.reduce(math.min);
-  final max = values.reduce(math.max);
-  final pad = math.max((max - min) * .1, 1);
+(double, double) _bounds(List<double> values, {bool includeZero = false}) {
+  final min =
+      (includeZero
+              ? math.min(0, values.reduce(math.min))
+              : values.reduce(math.min))
+          .toDouble();
+  final max =
+      (includeZero
+              ? math.max(0, values.reduce(math.max))
+              : values.reduce(math.max))
+          .toDouble();
+  final pad = math.max((max - min) * .1, 1).toDouble();
   return (min - pad, max + pad);
 }
 
@@ -461,11 +491,17 @@ class _PointTile extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           _amountRow(
+            context,
             label.value,
             point.amount == null ? null : label.money(point.amount),
           ),
-          _amountRow(label.realized, label.money(point.realized, signed: true)),
           _amountRow(
+            context,
+            label.realized,
+            label.money(point.realized, signed: true),
+          ),
+          _amountRow(
+            context,
             label.unrealized,
             point.unrealized == null
                 ? null
@@ -477,12 +513,17 @@ class _PointTile extends StatelessWidget {
     ),
   );
 
-  Widget _amountRow(String title, String? value) => Row(
-    children: [
-      Expanded(child: Text(title)),
-      AmountText(value ?? label.unavailable, width: 128),
-    ],
-  );
+  Widget _amountRow(BuildContext context, String title, String? value) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Theme.of(context).textTheme.labelMedium),
+            AmountText(value ?? label.unavailable, width: 128),
+          ],
+        ),
+      );
 }
 
 String _freshnessText(AppLocalizations label, Freshness status) =>

@@ -33,8 +33,12 @@ class _GateState extends ConsumerState<PrivacyGate>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState next) {
-    if (next == AppLifecycleState.paused || next == AppLifecycleState.hidden) {
-      if (ref.read(lockProvider).asData?.value.busy != true) _prompted = false;
+    if (next == AppLifecycleState.inactive ||
+        next == AppLifecycleState.paused ||
+        next == AppLifecycleState.hidden) {
+      if (ref.read(lockProvider).asData?.value.busy != true) {
+        _prompted = false;
+      }
       ref.read(lockProvider.notifier).background();
     }
     setState(() => _covered = next != AppLifecycleState.resumed);
@@ -53,8 +57,9 @@ class _GateState extends ConsumerState<PrivacyGate>
         !policy.busy) {
       _prompted = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && !_covered)
+        if (mounted && !_covered) {
           unawaited(ref.read(lockProvider.notifier).authorize(t.authenticate));
+        }
       });
     }
     return Stack(

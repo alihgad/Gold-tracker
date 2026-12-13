@@ -6,6 +6,7 @@ import 'package:gold_tracker/features/ledger/data/trade_record.dart';
 import 'package:gold_tracker/features/ledger/domain/replay.dart';
 import 'package:gold_tracker/features/ledger/presentation/history.dart';
 import 'package:gold_tracker/features/ledger/presentation/trade_form.dart';
+import 'package:gold_tracker/features/portfolio/presentation/home.dart';
 import 'package:gold_tracker/features/portfolio/presentation/portfolio.dart';
 import 'package:gold_tracker/features/prices/application/refresh_controller.dart';
 import 'package:gold_tracker/features/settings/application/preferences.dart';
@@ -97,6 +98,22 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Sold in full'), findsOneWidget);
       expect(find.textContaining('-200.00'), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'sell stays available after complete liquidation for historical sales',
+    (tester) async {
+      final records = [
+        _record(1, Kind.buy, 24, 1000, 70000, 0),
+        _record(2, Kind.sell, 24, 1000, 80000, 1000),
+      ];
+      await tester.pumpWidget(_app(const HomePage(), records: records));
+      await tester.pumpAndSettle();
+      final sell = tester.widget<OutlinedButton>(
+        find.byKey(const ValueKey('new-sell')),
+      );
+      expect(sell.onPressed, isNotNull);
     },
   );
 }

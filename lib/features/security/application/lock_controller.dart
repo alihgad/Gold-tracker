@@ -68,8 +68,9 @@ class LockController extends AsyncNotifier<LockState> {
       _challenge(reason, enable: enable);
   Future<bool> _challenge(String reason, {bool? enable}) async {
     final current = state.asData?.value;
-    if (current == null || current.busy || (current.locked && enable != null))
+    if (current == null || current.busy || (current.locked && enable != null)) {
       return false;
+    }
     final service = ref.read(accessProvider);
     state = AsyncData((
       enabled: current.enabled,

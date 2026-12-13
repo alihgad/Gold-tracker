@@ -58,9 +58,10 @@ class GoldShell extends ConsumerWidget {
                       .read(preferencesProvider.notifier)
                       .setHideBalances(!hidden);
                 } catch (_) {
-                  if (context.mounted)
+                  if (context.mounted) {
                     ScaffoldMessenger.of(context)
                         .showSnackBar(SnackBar(content: Text(text.failed)));
+                  }
                 }
               },
             ),

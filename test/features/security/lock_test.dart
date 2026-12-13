@@ -9,16 +9,20 @@ import 'package:gold_tracker/l10n/app_localizations.dart';
 
 class FakeAccess implements DeviceAccess {
   bool enabled = true, broken = false;
+  bool failWrite = false;
   int count = 0;
   Completer<bool> pending = Completer();
+  Completer<bool>? readPending;
   @override
   Future<bool> read() async {
     if (broken) throw StateError('policy');
+    if (readPending case final pending?) return pending.future;
     return enabled;
   }
 
   @override
   Future<void> write(bool enabled) async {
+    if (failWrite) throw StateError('storage');
     this.enabled = enabled;
   }
 
@@ -47,12 +51,66 @@ void main() {
         (false, true, false),
       ]) {
         device.pending = Completer();
+        final countBefore = device.count;
         final result = lock.configure(next, 'test');
         expect(await lock.configure(next, 'test'), isFalse);
         device.pending.complete(ok);
         expect(await result, ok);
         expect(device.enabled, expected);
+        expect(device.count, countBefore + 1);
       }
+    },
+  );
+
+  test(
+    'failed policy write does not enable lock and can recover by rereading',
+    () async {
+      final device = FakeAccess()
+        ..enabled = false
+        ..failWrite = true;
+      final container = ProviderContainer(
+        overrides: [accessProvider.overrideWithValue(device)],
+      );
+      addTearDown(container.dispose);
+      await container.read(lockProvider.future);
+      final pending = container
+          .read(lockProvider.notifier)
+          .configure(true, 'test');
+      device.pending.complete(true);
+      expect(await pending, isFalse);
+      expect(device.enabled, isFalse);
+      expect(container.read(lockProvider).hasError, isTrue);
+      device.failWrite = false;
+      container.invalidate(lockProvider);
+      expect((await container.read(lockProvider.future)).enabled, isFalse);
+    },
+  );
+
+  testWidgets(
+    'slow policy read keeps private content hidden until it resolves',
+    (tester) async {
+      final device = FakeAccess()..readPending = Completer<bool>();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [accessProvider.overrideWithValue(device)],
+          child: const MaterialApp(
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: PrivacyGate(child: Text('private')),
+          ),
+        ),
+      );
+      expect(find.text('private'), findsNothing);
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.pump();
+      expect(find.text('private'), findsNothing);
+      device.readPending!.complete(true);
+      await tester.pump();
+      await tester.pump();
+      expect(device.count, 1);
+      device.pending.complete(false);
+      await tester.pumpAndSettle();
+      expect(find.text('private'), findsNothing);
     },
   );
   for (final failed in [false, true]) {
@@ -71,6 +129,9 @@ void main() {
           ),
         );
         expect(find.text('private'), findsNothing);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
         await tester.pump();
         await tester.pump();
         if (failed) {
@@ -82,6 +143,13 @@ void main() {
           await tester.pump();
         }
         expect(device.count, 1);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pump();
         tester.binding.handleAppLifecycleStateChanged(
           AppLifecycleState.inactive,
         );
@@ -111,6 +179,21 @@ void main() {
         await tester.pump();
         expect(find.text('private'), findsNothing);
         expect(device.count, 3);
+        device.pending.complete(true);
+        await tester.pumpAndSettle();
+        expect(find.text('private'), findsOneWidget);
+        device.pending = Completer();
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        await tester.pump();
+        expect(find.text('private'), findsNothing);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        );
+        await tester.pump();
+        expect(device.count, 4);
+        expect(find.text('private'), findsNothing);
         device.pending.complete(true);
         await tester.pumpAndSettle();
         expect(find.text('private'), findsOneWidget);

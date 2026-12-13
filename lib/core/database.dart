@@ -30,8 +30,9 @@ final class GoldDatabase {
   Future<String> _defaultPath() async {
     final original = '${await _factory.getDatabasesPath()}/Gold tracker.db';
     // Never orphan a database from an earlier installation.
-    if (!Platform.isIOS || await _factory.databaseExists(original))
+    if (!Platform.isIOS || await _factory.databaseExists(original)) {
       return original;
+    }
     return '${(await getApplicationSupportDirectory()).path}/Gold tracker.db';
   }
 

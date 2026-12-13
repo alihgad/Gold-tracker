@@ -50,15 +50,22 @@ class PortfolioSummary extends ConsumerWidget {
         final summary = value(ledger.positions, buys);
         final held = summary.holdings.mg > 0;
         final hasTrades = ledger.records.isNotEmpty;
+        final karatResults = {
+          for (final karat in karats)
+            karat: valuePosition(
+              ledger.positions[karat] ?? emptyPosition,
+              buys[karat],
+            ),
+        };
         return SafeArea(
           child: ListView(
+            key: ValueKey(home ? 'home-summary' : 'portfolio-summary'),
             padding: const EdgeInsets.all(16),
             children: [
               EntryActions(
-                hasPurchases: state.asData?.value.records.any(
-                      (r) => r.trade.kind == Kind.buy,
-                    ) ??
-                    false,
+                hasPurchases: ledger.records.any(
+                  (record) => record.trade.kind == Kind.buy,
+                ),
               ),
               const SizedBox(height: 16),
               if (hidden)
@@ -114,34 +121,64 @@ class PortfolioSummary extends ConsumerWidget {
                   ],
                 ),
                 for (final karat in karats)
-                  if ((ledger.positions[karat]?.mg ?? 0) > 0) ...[
+                  if ((ledger.positions[karat] ?? emptyPosition).mg > 0) ...[
                     const SizedBox(height: 12),
                     InfoCard(
                       children: [
-                        Text(t.karatLabel(karat), style: Theme.of(context).textTheme.titleMedium),
-                        Metric(t.weight, t.mass(ledger.positions[karat]!.mg)),
-                        Metric(t.cost, t.money(ledger.positions[karat]!.cost)),
-                        Metric(t.value, t.money(valuePosition(ledger.positions[karat]!, buys[karat]).value)),
-                        Metric(t.realized, t.money(ledger.positions[karat]!.realized, signed: true)),
+                        Text(
+                          t.karatLabel(karat),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        Metric(
+                          t.weight,
+                          t.mass((ledger.positions[karat] ?? emptyPosition).mg),
+                        ),
+                        Metric(
+                          t.cost,
+                          t.money(
+                            (ledger.positions[karat] ?? emptyPosition).cost,
+                          ),
+                        ),
+                        Metric(t.value, t.money(karatResults[karat]!.value)),
+                        Metric(
+                          t.unrealized,
+                          karatResults[karat]!.basisPoints == null
+                              ? t.money(
+                                  karatResults[karat]!.unrealized,
+                                  signed: true,
+                                )
+                              : '${t.money(karatResults[karat]!.unrealized, signed: true)} · ${t.percent(karatResults[karat]!.basisPoints!)}',
+                        ),
+                        Metric(
+                          t.realized,
+                          t.money(
+                            (ledger.positions[karat] ?? emptyPosition).realized,
+                            signed: true,
+                          ),
+                        ),
                       ],
                     ),
                   ],
               ],
+              if (quoteSet == null)
+                Text(quoteState.hasError ? t.offline : t.unavailable)
+              else ...[
+                Text('${t.source}: ${quoteSet.source.name}'),
+                Text(
+                  '${t.updated}: ${quoteSet.observedAtMs == null ? t.unknown : t.instant(quoteSet.observedAtMs!)}',
+                ),
+                Text('${t.fetched}: ${t.instant(quoteSet.fetchedAtMs)}'),
+              ],
+              const QuoteCredit(),
               if (home) ...[
-                if (quoteSet == null)
-                  Text(quoteState.hasError ? t.offline : t.unavailable)
-                else ...[
-                  Text('${t.source}: ${quoteSet.source.name}'),
-                  Text('${t.updated}: ${quoteSet.observedAtMs == null ? t.unknown : t.instant(quoteSet.observedAtMs!)}'),
-                  Text('${t.fetched}: ${t.instant(quoteSet.fetchedAtMs)}'),
-                ],
                 TextButton.icon(
                   key: const ValueKey('refresh-prices'),
-                  onPressed: quoteState.isLoading ? null : () => ref.read(quotesProvider.notifier).refresh(),
+                  onPressed: quoteState.isLoading
+                      ? null
+                      : () => ref.read(quotesProvider.notifier).refresh(),
                   icon: const Icon(Icons.refresh),
                   label: Text(t.refresh),
                 ),
-                const QuoteCredit(),
                 TextButton.icon(
                   onPressed: () => context.push('/prices'),
                   icon: const Icon(Icons.show_chart),
