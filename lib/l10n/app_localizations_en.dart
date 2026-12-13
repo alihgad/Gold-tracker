@@ -28,6 +28,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
+  String get details => 'Transaction details';
+
+  @override
+  String get storageFailed => 'Unable to open saved records';
+
+  @override
+  String get onboardingFirst => 'Step 1 of 2';
+
+  @override
+  String get onboardingSecond => 'Step 2 of 2';
+
+  @override
   String get buy => 'Buy gold';
 
   @override
@@ -68,6 +80,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get language => 'Language';
 
   @override
+  String get english => 'English';
+
+  @override
+  String get arabic => 'Arabic';
+
+  @override
   String get name => 'Name (optional)';
 
   @override
@@ -81,6 +99,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get removePhoto => 'Remove photo';
+
+  @override
+  String get cameraUnavailable => 'Camera unavailable';
+
+  @override
+  String get invalidPhoto =>
+      'Choose a JPEG or PNG up to 5 MiB and 12 megapixels.';
 
   @override
   String get skip => 'Skip';
@@ -255,6 +280,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get show => 'Show balances';
 
   @override
+  String get hidden => 'Hidden';
+
+  @override
   String get lock => 'App lock';
 
   @override
@@ -307,4 +335,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get done => 'Done';
+
+  @override
+  String get grams => 'g';
+
+  @override
+  String get currency => 'EGP';
+
+  @override
+  String get firstBuy => 'Record a purchase before selling';
+
+  @override
+  String get changed => 'Records changed. Review again before saving.';
+
+  @override
+  String get missingRecord => 'Transaction no longer available';
+
+  @override
+  String get invalidTime => 'Choose a valid local time';
+
+  @override
+  String get closed => 'Sold in full';
+
+  @override
+  String get saved => 'Changes saved';
+
+  @override
+  String get noteLimit => 'Maximum 500 characters';
+
+  @override
+  String get share => 'Share encrypted file';
+
+  @override
+  String get quoteCount => 'Price observations';
+
+  @override
+  String get invalidBackup => 'Invalid backup contents';
+
+  @override
+  String get passwordLength => 'Enter a passphrase of 1–1024 UTF-8 bytes';
+
+  @override
+  String get priceUnit => 'EGP per gram';
+
+  @override
+  String get timeout => 'Price update timed out';
+
+  @override
+  String get lockFailed => 'Could not read the lock settings';
+
+  @override
+  String get noRange => 'No observations in this period';
+
+  @override
+  String get chartList => 'View data as a list';
 }

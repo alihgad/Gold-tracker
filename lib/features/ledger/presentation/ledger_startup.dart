@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../l10n/app_localizations.dart';
 import '../application/ledger_controller.dart';
+import '../../settings/application/preferences.dart';
 
 class LedgerStartup extends ConsumerWidget {
   const LedgerStartup({super.key, required this.child});
@@ -33,7 +34,10 @@ class LedgerStartup extends ConsumerWidget {
                 children: [
                   Text(text.failed),
                   TextButton(
-                    onPressed: ref.read(ledgerProvider.notifier).retry,
+                    onPressed: () {
+                      ref.read(ledgerProvider.notifier).retry();
+                      ref.invalidate(preferencesProvider);
+                    },
                     child: Text(text.retry),
                   ),
                 ],

@@ -28,6 +28,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settings => 'الإعدادات';
 
   @override
+  String get details => 'تفاصيل المعاملة';
+
+  @override
+  String get storageFailed => 'تعذر فتح السجلات المحفوظة';
+
+  @override
+  String get onboardingFirst => 'الخطوة ١ من ٢';
+
+  @override
+  String get onboardingSecond => 'الخطوة ٢ من ٢';
+
+  @override
   String get buy => 'شراء ذهب';
 
   @override
@@ -68,6 +80,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get language => 'اللغة';
 
   @override
+  String get english => 'الإنجليزية';
+
+  @override
+  String get arabic => 'العربية';
+
+  @override
   String get name => 'الاسم (اختياري)';
 
   @override
@@ -81,6 +99,13 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get removePhoto => 'إزالة الصورة';
+
+  @override
+  String get cameraUnavailable => 'الكاميرا غير متاحة';
+
+  @override
+  String get invalidPhoto =>
+      'اختر صورة JPEG أو PNG بحجم لا يتجاوز ٥ ميبيبايت و١٢ ميغابكسل.';
 
   @override
   String get skip => 'تخطّي';
@@ -254,6 +279,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get show => 'إظهار الأرصدة';
 
   @override
+  String get hidden => 'مخفي';
+
+  @override
   String get lock => 'قفل التطبيق';
 
   @override
@@ -306,4 +334,59 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get done => 'تم';
+
+  @override
+  String get grams => 'جم';
+
+  @override
+  String get currency => 'ج.م';
+
+  @override
+  String get firstBuy => 'سجّل عملية شراء قبل البيع';
+
+  @override
+  String get changed => 'تغيّرت السجلات. راجعها قبل الحفظ.';
+
+  @override
+  String get missingRecord => 'المعاملة لم تعد متاحة';
+
+  @override
+  String get invalidTime => 'اختر وقتًا محليًا صحيحًا';
+
+  @override
+  String get closed => 'تم البيع بالكامل';
+
+  @override
+  String get saved => 'تم حفظ التغييرات';
+
+  @override
+  String get noteLimit => 'الحد الأقصى ٥٠٠ حرف';
+
+  @override
+  String get share => 'مشاركة الملف المشفّر';
+
+  @override
+  String get quoteCount => 'عدد الأسعار المسجّلة';
+
+  @override
+  String get invalidBackup => 'محتوى النسخة الاحتياطية غير صالح';
+
+  @override
+  String get passwordLength =>
+      'أدخل عبارة مرور بطول ١ إلى ١٠٢٤ بايت بترميز UTF-8';
+
+  @override
+  String get priceUnit => 'ج.م للجرام';
+
+  @override
+  String get timeout => 'انتهت مهلة تحديث الأسعار';
+
+  @override
+  String get lockFailed => 'تعذّر قراءة إعدادات القفل';
+
+  @override
+  String get noRange => 'لا توجد أسعار مسجّلة في هذه الفترة';
+
+  @override
+  String get chartList => 'عرض البيانات في قائمة';
 }

@@ -1,49 +1,32 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/settings/application/preferences.dart';
+import '../features/settings/application/profile_photo.dart';
 import '../l10n/app_localizations.dart';
+import 'router.dart';
+import 'theme.dart';
 
-class GoldApp extends StatelessWidget {
+class GoldApp extends ConsumerWidget {
   const GoldApp({super.key, this.locale, this.builder});
   final Locale? locale;
   final TransitionBuilder? builder;
   @override
-  Widget build(BuildContext context) => MaterialApp(
-    debugShowCheckedModeBanner: false,
-    locale: locale,
-    builder: builder,
-    supportedLocales: AppLocalizations.supportedLocales,
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
-    theme: ThemeData(
-      colorSchemeSeed: const Color(0xff765400),
-      scaffoldBackgroundColor: const Color(0xfff8f7f3),
-    ),
-    darkTheme: ThemeData(
-      brightness: Brightness.dark,
-      colorSchemeSeed: const Color(0xfff1ca73),
-    ),
-    home: Builder(
-      builder: (context) {
-        final t = AppLocalizations.of(context)!;
-        return Scaffold(
-          appBar: AppBar(title: Text(t.appTitle)),
-          body: SafeArea(
-            child: ListView(
-              padding: const EdgeInsets.all(24),
-              children: [
-                const Icon(Icons.account_balance_wallet_outlined, size: 56),
-                const SizedBox(height: 24),
-                Text(
-                  t.welcome,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 16),
-                Text(t.storage),
-              ],
-            ),
-          ),
-        );
-      },
-    ),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final preferences = ref.watch(preferencesProvider).asData?.value;
+    ref.watch(profilePhotoStartupProvider);
+    final router = ref.watch(appRouterProvider);
+    return MaterialApp.router(
+      debugShowCheckedModeBanner: false,
+      locale: locale ?? preferences?.locale,
+      themeMode: preferences?.themeMode ?? ThemeMode.system,
+      builder: builder,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
+      theme: buildGoldTheme(),
+      darkTheme: buildGoldTheme(dark: true),
+      routerConfig: router,
+    );
+  }
 }

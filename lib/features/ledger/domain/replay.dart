@@ -157,8 +157,9 @@ Map<int, Position> replay(Iterable<Trade> trades, {int? nowMs}) => _replay(
 ({Map<int, Position> positions, TradeEffect? effect}) _replay(
   Iterable<Trade> trades,
   int nowMs,
-  int? candidateId,
-) {
+  int? candidateId, {
+  void Function(int, Map<int,Position>)? observe,
+}) {
   final result = {
     for (final k in [18, 21, 24]) k: emptyPosition,
   };
@@ -196,6 +197,7 @@ Map<int, Position> replay(Iterable<Trade> trades, {int? nowMs}) => _replay(
         proceeds: _add(p.proceeds, total),
       );
     }
+    if(observe!=null) observe(t.timeMs, Map.unmodifiable(result));
     if (t.id == candidateId) {
       effect = (
         availableMg: p.mg,
@@ -209,6 +211,13 @@ Map<int, Position> replay(Iterable<Trade> trades, {int? nowMs}) => _replay(
   // bounds each earlier prefix's cost and realized gain or loss.
   _aggregate(result.values);
   return (positions: Map.unmodifiable(result), effect: effect);
+}
+
+/// Replay once and retain the final positions at each distinct trade time.
+Map<int,Map<int,Position>> positionsByTime(Iterable<Trade> trades,int nowMs){
+ final result=<int,Map<int,Position>>{};
+ _replay(trades,nowMs,null,observe:(at,positions)=>result[at]=positions);
+ return result;
 }
 
 typedef Summary = ({

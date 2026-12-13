@@ -1,0 +1,6 @@
+<full-backup-content>
+    <include domain="database" path="Gold tracker.db" />
+    <include domain="database" path="Gold tracker.db-wal" />
+    <include domain="database" path="Gold tracker.db-journal" />
+    <include domain="file" path="profile_photos/" />
+</full-backup-content>

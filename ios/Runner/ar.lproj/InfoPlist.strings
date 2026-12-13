@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "استخدم الكاميرا لالتقاط صورة الملف الشخصي.";
+"NSPhotoLibraryUsageDescription" = "اختر صورة لملفك الشخصي.";
+
+"NSFaceIDUsageDescription" = "استخدم بصمة الوجه لفتح سجلات الذهب.";

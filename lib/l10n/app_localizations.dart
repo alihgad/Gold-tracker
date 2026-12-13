@@ -134,6 +134,30 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settings;
 
+  /// No description provided for @details.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction details'**
+  String get details;
+
+  /// No description provided for @storageFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to open saved records'**
+  String get storageFailed;
+
+  /// No description provided for @onboardingFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Step 1 of 2'**
+  String get onboardingFirst;
+
+  /// No description provided for @onboardingSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Step 2 of 2'**
+  String get onboardingSecond;
+
   /// No description provided for @buy.
   ///
   /// In en, this message translates to:
@@ -212,6 +236,18 @@ abstract class AppLocalizations {
   /// **'Language'**
   String get language;
 
+  /// No description provided for @english.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get english;
+
+  /// No description provided for @arabic.
+  ///
+  /// In en, this message translates to:
+  /// **'Arabic'**
+  String get arabic;
+
   /// No description provided for @name.
   ///
   /// In en, this message translates to:
@@ -241,6 +277,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Remove photo'**
   String get removePhoto;
+
+  /// No description provided for @cameraUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera unavailable'**
+  String get cameraUnavailable;
+
+  /// No description provided for @invalidPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a JPEG or PNG up to 5 MiB and 12 megapixels.'**
+  String get invalidPhoto;
 
   /// No description provided for @skip.
   ///
@@ -578,6 +626,12 @@ abstract class AppLocalizations {
   /// **'Show balances'**
   String get show;
 
+  /// No description provided for @hidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden'**
+  String get hidden;
+
   /// No description provided for @lock.
   ///
   /// In en, this message translates to:
@@ -685,6 +739,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get done;
+
+  /// No description provided for @grams.
+  ///
+  /// In en, this message translates to:
+  /// **'g'**
+  String get grams;
+
+  /// No description provided for @currency.
+  ///
+  /// In en, this message translates to:
+  /// **'EGP'**
+  String get currency;
+
+  /// No description provided for @firstBuy.
+  ///
+  /// In en, this message translates to:
+  /// **'Record a purchase before selling'**
+  String get firstBuy;
+
+  /// No description provided for @changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Records changed. Review again before saving.'**
+  String get changed;
+
+  /// No description provided for @missingRecord.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction no longer available'**
+  String get missingRecord;
+
+  /// No description provided for @invalidTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a valid local time'**
+  String get invalidTime;
+
+  /// No description provided for @closed.
+  ///
+  /// In en, this message translates to:
+  /// **'Sold in full'**
+  String get closed;
+
+  /// No description provided for @saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved'**
+  String get saved;
+
+  /// No description provided for @noteLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum 500 characters'**
+  String get noteLimit;
+
+  /// No description provided for @share.
+  ///
+  /// In en, this message translates to:
+  /// **'Share encrypted file'**
+  String get share;
+
+  /// No description provided for @quoteCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Price observations'**
+  String get quoteCount;
+
+  /// No description provided for @invalidBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid backup contents'**
+  String get invalidBackup;
+
+  /// No description provided for @passwordLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a passphrase of 1–1024 UTF-8 bytes'**
+  String get passwordLength;
+
+  /// No description provided for @priceUnit.
+  ///
+  /// In en, this message translates to:
+  /// **'EGP per gram'**
+  String get priceUnit;
+
+  /// No description provided for @timeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Price update timed out'**
+  String get timeout;
+
+  /// No description provided for @lockFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the lock settings'**
+  String get lockFailed;
+
+  /// No description provided for @noRange.
+  ///
+  /// In en, this message translates to:
+  /// **'No observations in this period'**
+  String get noRange;
+
+  /// No description provided for @chartList.
+  ///
+  /// In en, this message translates to:
+  /// **'View data as a list'**
+  String get chartList;
 }
 
 class _AppLocalizationsDelegate

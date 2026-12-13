@@ -1,3 +1,4 @@
+import '../../analytics/data/snapshots.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../../core/database.dart';
@@ -117,11 +118,7 @@ final class TradeRepository {
       committed = await db.transaction((txn) async {
         final affectedFrom = await _write(txn, change, now);
         final snapshot = _snapshot(await _records(txn), now, _revision + 1);
-        await txn.delete(
-          'portfolio_snapshots',
-          where: 'at_utc >= ?',
-          whereArgs: [affectedFrom],
-        );
+        await rebuildSnapshots(txn,fromMs:affectedFrom,trades:snapshot.records.map((r)=>r.trade));
         return snapshot;
       });
     } on DatabaseException catch (error) {

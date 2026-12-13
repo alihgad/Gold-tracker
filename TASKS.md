@@ -28,22 +28,22 @@ Read [ARCHITECTURE](docs/ARCHITECTURE.md) and [test plan](docs/TEST_PLAN.md).
 
 Read [DATABASE](docs/DATABASE.md) and [test plan](docs/TEST_PLAN.md).
 
-- [ ] T13 Create schema v1 and migration test on empty database. Host SQLite verified. Pending migration checks on a mobile target.
+- [x] T13 Create schema v1 and migration test on empty database. Host and Android SQLite integration verified.
 - [x] T14 Implement typed row codecs and UTC round trips.
 - [x] T15 Implement serialized writes with transactional replay.
-- [ ] T16 Test rollback on edit, delete and simulated write failure. Host SQLite verified. Pending rollback checks on a mobile target.
-- [ ] T17 Expose committed history and totals through providers and verify relaunch. Host reopen and retry verified. Pending an app process relaunch on a mobile target.
+- [x] T16 Test rollback on edit, delete and simulated write failure. Host and Android SQLite rollback integration verified.
+- [x] T17 Expose committed history and totals through providers and verify relaunch.
 
 ## 4. Shell
 
 Read [UI_DESIGN](docs/UI_DESIGN.md) and [test plan](docs/TEST_PLAN.md).
 
-- [ ] T18 Wire guarded navigation and five tabs.
-- [ ] T19 Persist locale and theme with system defaults.
-- [ ] T20 Build resumable onboarding and skip path.
-- [ ] T21 Implement private photo copy, cancellation and removal.
-- [ ] T22 Build profile and settings with persisted privacy toggle.
-- [ ] T23 Test Arabic, dark mode and large text.
+- [x] T18 Wire guarded navigation and five tabs.
+- [x] T19 Persist locale and theme with system defaults.
+- [x] T20 Build resumable onboarding and skip path.
+- [x] T21 Implement private photo copy, cancellation and removal.
+- [x] T22 Build profile and settings with persisted privacy toggle.
+- [x] T23 Test Arabic, dark mode and large text.
 
 ## 5. Trading
 

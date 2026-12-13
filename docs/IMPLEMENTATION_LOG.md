@@ -90,3 +90,37 @@ This pass concerns Markdown only. The handoff comprises AGENTS, TASKS and 25 doc
 - Used the GT monogram from `assets/logo.jpeg` to create a square `assets/launcher_icon.png`, then regenerated Android mipmap and iOS AppIcon assets. The original logo file is unchanged. No runtime dependency was added.
 - `flutter pub get --no-example` passed, `dart format lib test` completed with 0 files changed, `flutter analyze --no-pub` reported no issues, `flutter test --no-pub --reporter expanded` passed all 32 tests, and `flutter build apk --debug --no-pub` succeeded. `git diff --check` passed.
 - Android install verification was blocked because `RKGL500DDPN` disconnected and no Android target remained visible to `flutter devices`. iOS compilation is unavailable on Windows.
+
+## 2026-12-12 — Shell, preferences and onboarding (T18–T20)
+
+- **T18 pass:** Added guarded GoRouter startup, safe deep-link return routing, a five-branch indexed shell, responsive scrollable destinations at narrow/large text sizes, and child transaction detail back navigation. Pending settings/ledger states remain behind startup; errors show retry. Deep-link query/private parameters are not forwarded.
+- **T19 pass:** Added typed preferences over the existing SQLite `settings` table. Supported device locale is the default, otherwise English; locale changes apply immediately. System/light/dark themes apply immediately and persist independently. Added Arabic/English controls and localized labels.
+- **T20 pass:** Added two resumable onboarding steps for language/storage and optional profile name. Step, name and completion persist; continue and skip reach the safe requested tab. Photo selection remains T21. Widget tests simulate process recreation; repository and controller tests reopen SQLite and verify retained values.
+- **Verification:** `dart format lib test` formatted 31 files with 0 changes. `flutter analyze` reported no issues. `flutter test --reporter expanded` passed 41 tests. `flutter build apk --debug` succeeded and produced `build/app/outputs/flutter-apk/app-debug.apk`; Gradle emitted a non-fatal JDK native-access warning. `flutter devices` found Windows/Chrome/Edge only and `flutter emulators` found no emulator; mobile integration tests were not run.
+- T13, T16 and T17 remain unchecked: migration, rollback and relaunch still need mobile evidence. They were not changed or marked complete here. T21 is next for implementation (GPT-6.2 Sol, high effort); no T21 work was started.
+
+## 2026-12-12 — Android persistence integration recheck
+
+- Device reconnected: SM A576B, Android 17 / API 37, Flutter device ID `RKGL500DDPN`.
+- `flutter test integration_test/ledger_test.dart -d RKGL500DDPN --reporter expanded` passed all 11 native integration cases. This verifies schema v1 creation, foreign keys after reopen, downgrade refusal/preservation (T13), plus edit/delete/write-failure rollback after reopen (T16). The provider case commits a trade, disposes its first container, reopens SQLite, and confirms a new container reloads history and totals.
+- T13 and T16 are now checked. T17 remains unchecked because this suite recreated providers/reopened the database but did not terminate and relaunch the application process on device. No source changes were needed for this recheck; T18–T20 remain complete and T21 remains untouched.
+
+## 2026-12-12 — Profile privacy and accessibility (T22–T23)
+
+- **T22 pass:** Added persisted `hide_balances` preference without changing locale/theme storage. Settings provides the privacy toggle; profile edits the optional name and uses the existing private photo picker/store actions. Added shared `AmountText`, which masks personal values and their semantics until settings load and supports explicit show/hide.
+- **T23 pass:** Added widget coverage for English LTR/Arabic RTL, light/dark/system themes, 320/600 logical pixel widths and 200% text scaling across settings/profile. The compact navigation scrolls horizontally when needed. Set the specified light/dark accent foreground pairs and asserted 4.5:1 contrast for primary and surface text.
+- **Verification:** `dart format lib test` completed; `flutter analyze` reported no issues; `flutter test --reporter expanded` passed 48 tests. Focused profile/privacy/repository and 12-case responsive matrix tests passed. Integration APK `assembleDebug` and install succeeded on SM A576B (Android 17); integration launch failed to start Dart Development Service. DDS-disabled retry was stopped to yield the phone/build directory for concurrent T17/T21 verification. No final integration result is claimed.
+- T21 remains unchecked: photo picker/store code exists, but no verified device lifecycle evidence is recorded here. T17 remains unchecked. T22 and T23 are checked; no T24 work started.
+
+## 2026-12-12 — Profile photo (T21)
+
+- Onboarding and Profile share optional camera, gallery and remove controls with localized failure messages. The Android system picker needs no new storage permission. iOS camera and photo usage descriptions are bundled in English and Arabic. [Image picker platform setup](https://pub.dev/packages/image_picker/versions/1.2.4).
+- Photos use app-private Application Support storage. Intake accepts JPEG and PNG, caps the copy at 5 MiB, checks the 12-megapixel limit before frame decoding, and flushes a fresh private copy before committing a relative filename. The old copy stays available until commit. Failed writes preserve the committed selection. Startup recovers interrupted Android picker results and cleans managed orphans after a successful preferences read.
+- Formatting and `flutter analyze --no-pub` passed. `flutter test --no-pub --reporter expanded` passed all 48 host tests, including five photo cases for copy/reopen/replacement/removal, cancellation/denial, validation, failed writes, and orphan cleanup. `flutter build apk --debug --no-pub` produced the normal Android APK.
+
+## 2026-12-12 — Android process relaunch (T17 and T21)
+
+- `flutter test` lost its VM-service WebSocket during the seed launch. The retry with DDS disabled stalled before the test body. Built `integration_test/mobile_process_probe.dart` as an isolated Android debug entrypoint and launched the same installed APK twice via ADB on the Android 17 phone. `am force-stop` left no app PID between launches. A different PID reported a cold launch and passed both checks.
+- T17 passed. The second process restored the seeded trade and validated weight, cost and unavailable valuation through Riverpod. T21 passed. It restored the private photo after the synthetic picker temp file was deleted, replaced it, then removed the reference and file. Cancellation and permission denial used injected picker responses. SQLite and Application Support storage ran natively.
+- An alternate probe startup did not reach its seed marker before timeout. The repository retains the startup used for the passing run. The normal debug APK was restored to the build output and reinstalled.
+- Live camera and gallery interactions and iOS compilation remain unverified. T22 and later were outside this authorization.

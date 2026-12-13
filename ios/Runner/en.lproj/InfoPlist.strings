@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Use the camera to take your profile photo.";
+"NSPhotoLibraryUsageDescription" = "Select a photo for your profile.";
+
+"NSFaceIDUsageDescription" = "Use Face ID to unlock your gold records.";
