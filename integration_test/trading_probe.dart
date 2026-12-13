@@ -24,7 +24,7 @@ Future<void> main() async {
       '${(await getApplicationSupportDirectory()).path}/t31_offline_trade_probe',
     );
     await folder.create(recursive: true);
-    final path = '${folder.path}/journey.db';
+    final path = '${folder.path}/journey-v2.db';
     final databaseFile = File(path);
     if (!await databaseFile.exists()) {
       await _seed(path);
@@ -144,7 +144,7 @@ Future<void> _verify(String path) async {
   try {
     final ledger = await repository.load();
     if (ledger.records.map((record) => record.trade.id).join(',') != '1,2,3' ||
-        ledger.records.map((record) => record.trade.kind).join(',') !=
+        ledger.records.map((record) => record.trade.kind.name).join(',') !=
             'buy,buy,sell') {
       throw StateError('reopened trade history mismatch');
     }

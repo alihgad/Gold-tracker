@@ -11,6 +11,7 @@ import '../features/ledger/application/ledger_controller.dart';
 import '../features/settings/application/preferences.dart';
 import '../features/settings/presentation/onboarding.dart';
 import '../features/settings/presentation/profile.dart';
+import '../features/settings/presentation/settings_page.dart';
 import '../l10n/app_localizations.dart';
 import 'shell.dart';
 
@@ -78,6 +79,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ProfilePage(),
       ),
       GoRoute(
+        path: '/settings',
+        builder: (context, state) => const SettingsPage(),
+      ),
+      GoRoute(
         path: '/transactions/:id',
         builder: (context, state) =>
             TransactionDetailPage(transactionId: state.pathParameters['id']!),
@@ -102,7 +107,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           _branch('/portfolio', TabKind.portfolio),
           _branch('/transactions', TabKind.transactions),
           _branch('/analytics', TabKind.analytics),
-          _branch('/settings', TabKind.settings),
         ],
       ),
     ],

@@ -18,8 +18,8 @@ void main() {
   });
 
   test('Daleelak breaks ties by dealer name and rejects duplicate karats and units', () {
-    final body = (String extra, {String unit = 'EGP/g'}) => utf8.encode(
-      '''{"schemaVersion":1,"assets":[{"slug":"gold-24k","unit":"$unit","sellers":[{"seller":"Z","buy":10,"sell":11},{"seller":"A","buy":10,"sell":11}]$extra}]}''',
+    List<int> body(String extra, {String unit = 'EGP/g'}) => utf8.encode(
+      '''{"schemaVersion":1,"assets":[{"slug":"gold-24k","unit":"$unit","freshness":{"stale":false},"sellers":[{"seller":"Z","buy":10,"sell":11},{"seller":"A","buy":10,"sell":11}]$extra}]}''',
     );
     expect(parseDaleelak(body(''), fetchedAtMs: now).prices[24]?.dealer, 'A');
     expect(
@@ -46,6 +46,42 @@ void main() {
       () => parseDaleelak(
         utf8.encode(
           '{"schemaVersion":"1","assets":[{"slug":"gold-24k","unit":"EGP/g","sellers":[{"seller":"A","buy":1,"sell":2}]}]}',
+        ),
+        fetchedAtMs: now,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => parseQintar(
+        utf8.encode(
+          '{"success":true,"data":{"gold":{"K24":{"buy":1,"sell":2,"buy":3}}}}',
+        ),
+        fetchedAtMs: now,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => parseQintar(
+        utf8.encode(
+          '{"success":true,"data":{"gold":{"K24":{"buy":"§123.45","sell":124}}}}',
+        ),
+        fetchedAtMs: now,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => parseDaleelak(
+        utf8.encode(
+          '{"schemaVersion":1,"assets":[{"slug":"gold-24k","unit":"EGP/g","observedAt":"2026-12-12T13:57:00Z","freshness":{"stale":"false"},"sellers":[{"seller":"A","buy":1,"sell":2}]}]}',
+        ),
+        fetchedAtMs: now,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => parseDaleelak(
+        utf8.encode(
+          '{"schemaVersion":1,"assets":[{"slug":"gold-24k","unit":"EGP/g","observedAt":"2026-12-12T13:57:00Z","sellers":[{"seller":"A","buy":1,"sell":2}]}]}',
         ),
         fetchedAtMs: now,
       ),

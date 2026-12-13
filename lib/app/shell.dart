@@ -10,10 +10,9 @@ import '../features/prices/application/refresh_controller.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../features/settings/presentation/settings_page.dart';
 import '../l10n/app_localizations.dart';
 
-enum TabKind { home, portfolio, transactions, analytics, settings }
+enum TabKind { home, portfolio, transactions, analytics }
 
 class GoldShell extends ConsumerWidget {
   const GoldShell({super.key, required this.navigationShell});
@@ -26,45 +25,42 @@ class GoldShell extends ConsumerWidget {
     final hidden =
         ref.watch(preferencesProvider).asData?.value.hideBalances ?? true;
     final text = AppLocalizations.of(context)!;
-    final labels = [
-      text.home,
-      text.portfolio,
-      text.transactions,
-      text.analytics,
-      text.settings,
-    ];
+    final labels = [text.home, text.portfolio, text.transactions, text.analytics];
     final icons = [
       Icons.home_outlined,
       Icons.account_balance_wallet_outlined,
       Icons.receipt_long_outlined,
       Icons.show_chart,
-      Icons.settings_outlined,
     ];
     return Scaffold(
       appBar: AppBar(
         title: Text(labels[navigationShell.currentIndex]),
         actions: [
-          if (navigationShell.currentIndex != 4)
-            IconButton(
-              tooltip: hidden ? text.show : text.hide,
-              icon: Icon(
-                hidden
-                    ? Icons.visibility_outlined
-                    : Icons.visibility_off_outlined,
-              ),
-              onPressed: () async {
-                try {
-                  await ref
-                      .read(preferencesProvider.notifier)
-                      .setHideBalances(!hidden);
-                } catch (_) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(text.failed)));
-                  }
-                }
-              },
+          IconButton(
+            key: const ValueKey('settings-open'),
+            tooltip: text.settings,
+            onPressed: () => context.push('/settings'),
+            icon: const Icon(Icons.settings_outlined),
+          ),
+          IconButton(
+            key: const ValueKey('privacy-toggle'),
+            tooltip: hidden ? text.show : text.hide,
+            icon: Icon(
+              hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined,
             ),
+            onPressed: () async {
+              try {
+                await ref
+                    .read(preferencesProvider.notifier)
+                    .setHideBalances(!hidden);
+              } catch (_) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context)
+                      .showSnackBar(SnackBar(content: Text(text.failed)));
+                }
+              }
+            },
+          ),
         ],
       ),
       body: navigationShell,
@@ -72,61 +68,23 @@ class GoldShell extends ConsumerWidget {
         top: false,
         child: LayoutBuilder(
           builder: (context, constraints) {
-            final compact =
-                constraints.maxWidth < 400 ||
+            final compact = constraints.maxWidth < 400 ||
                 MediaQuery.textScalerOf(context).scale(14) > 18;
-            if (!compact) {
-              return NavigationBar(
-                selectedIndex: navigationShell.currentIndex,
-                onDestinationSelected: _select,
-                destinations: [
-                  for (var i = 0; i < labels.length; i++)
-                    NavigationDestination(
-                      key: ValueKey('tab-$i'),
-                      icon: Icon(icons[i]),
-                      label: labels[i],
-                    ),
-                ],
-              );
-            }
-            return SizedBox(
-              height: 80,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var i = 0; i < labels.length; i++)
-                      Semantics(
-                        button: true,
-                        selected: navigationShell.currentIndex == i,
-                        label: labels[i],
-                        child: InkWell(
-                          key: ValueKey('tab-$i'),
-                          onTap: () => _select(i),
-                          child: SizedBox(
-                            width: 80,
-                            height: 80,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(icons[i]),
-                                const SizedBox(height: 4),
-                                Text(
-                                  labels[i],
-                                  maxLines: 1,
-                                  overflow: TextOverflow.visible,
-                                  textAlign: TextAlign.center,
-                                  style: Theme.of(context).textTheme.labelSmall,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+            return NavigationBar(
+              selectedIndex: navigationShell.currentIndex,
+              onDestinationSelected: _select,
+              labelBehavior: compact
+                  ? NavigationDestinationLabelBehavior.alwaysHide
+                  : NavigationDestinationLabelBehavior.alwaysShow,
+              destinations: [
+                for (var i = 0; i < labels.length; i++)
+                  NavigationDestination(
+                    key: ValueKey('tab-$i'),
+                    tooltip: labels[i],
+                    icon: Icon(icons[i]),
+                    label: labels[i],
+                  ),
+              ],
             );
           },
         ),
@@ -150,7 +108,6 @@ class TabPage extends StatelessWidget {
     return KeyedSubtree(
       key: ValueKey('tab-page-${kind.name}'),
       child: switch (kind) {
-        TabKind.settings => const SettingsPage(),
         TabKind.home => const HomePage(),
         TabKind.portfolio => const PortfolioPage(),
         TabKind.transactions => const HistoryPage(),

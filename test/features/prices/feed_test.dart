@@ -10,8 +10,9 @@ void main() {
     final seen = <QuoteSource>[];
     final cycle = RefreshCycle((source, tag) async {
       seen.add(source);
-      if (source == QuoteSource.daleelak)
+      if (source == QuoteSource.daleelak) {
         throw const QuotaExceeded(Duration(minutes: 7));
+      }
       throw TimeoutException('timeout');
     }, () => now);
     Future<QuoteFailure?> run(Set<QuoteSource> allowed) =>
@@ -65,6 +66,7 @@ void main() {
       Future<void> run() async {
         await cycle.run({QuoteSource.daleelak}, (q) async {
           writes++;
+          return true;
         }, () => active);
       }
 
@@ -88,4 +90,97 @@ void main() {
       const Duration(minutes: 2),
     );
   });
+
+  test('primary timeout falls back to a fresh complete quote set', () async {
+    var now = 1000000;
+    final seen = <QuoteSource>[];
+    final saved = <QuoteSet>[];
+    final cycle = RefreshCycle((source, tag) async {
+      seen.add(source);
+      if (source == QuoteSource.daleelak) throw TimeoutException('synthetic');
+      return (batch: _complete(source, now, now), etag: 'q1', cooldown: null);
+    }, () => now);
+
+    final failure = await cycle.run(QuoteSource.values.toSet(), (batch) async {
+      saved.add(batch);
+      return true;
+    }, () => true);
+
+    expect(failure, isNull);
+    expect(seen, QuoteSource.values);
+    expect(saved.single.source, QuoteSource.qintar);
+    expect(saved.single.freshness(now), Freshness.fresh);
+  });
+
+  test(
+    'stale primary quote falls through and fresh fallback wins by batch',
+    () async {
+      const now = 900000000000;
+      final saved = <QuoteSet>[];
+      final cycle = RefreshCycle((source, tag) async {
+        final quote = source == QuoteSource.daleelak
+            ? _complete(source, now, now - maxAge.inMilliseconds - 1)
+            : _complete(source, now, now);
+        return (batch: quote, etag: '${source.name}-etag', cooldown: null);
+      }, () => now);
+
+      await cycle.run(QuoteSource.values.toSet(), (batch) async {
+        saved.add(batch);
+        return true;
+      }, () => true);
+
+      expect(saved.map((batch) => batch.source), QuoteSource.values);
+      expect(selectQuotes(saved, now)?.source, QuoteSource.qintar);
+    },
+  );
+
+  test('an ETag is not retained when its response was not persisted', () async {
+    var now = 0;
+    var calls = 0;
+    final cycle = RefreshCycle((source, tag) async {
+      calls++;
+      expect(
+        tag,
+        isNull,
+        reason: 'an unpersisted response has no cache validator',
+      );
+      return (
+        batch: _complete(source, now, now),
+        etag: 'v$calls',
+        cooldown: null,
+      );
+    }, () => now);
+
+    final firstFailure = await cycle.run(
+      {QuoteSource.daleelak},
+      (_) async => false,
+      () => true,
+    );
+    expect(firstFailure, QuoteFailure.offline);
+    now = 60000;
+    final retry = await cycle.run(
+      {QuoteSource.daleelak},
+      (_) async => true,
+      () => true,
+    );
+
+    expect(retry, isNull);
+    expect(calls, 2);
+  });
 }
+
+QuoteSet _complete(QuoteSource source, int fetchedAt, int observedAt) =>
+    QuoteSet(
+      source: source,
+      fetchedAtMs: fetchedAt,
+      prices: {
+        for (final karat in [24, 21, 18])
+          karat: (
+            dealer: 'test',
+            quotedAtMs: observedAt,
+            buy: 50000,
+            sell: 51000,
+            stale: false,
+          ),
+      },
+    );

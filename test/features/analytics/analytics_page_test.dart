@@ -76,6 +76,35 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('fresh quotes separated beyond expiry are not connected', (
+    tester,
+  ) async {
+    final separated = [
+      _point(
+        start,
+        amount: 500000,
+        status: Freshness.fresh,
+        realized: 0,
+        unrealized: 0,
+      ),
+      _point(
+        start + dayMs,
+        amount: 600000,
+        status: Freshness.fresh,
+        realized: 0,
+        unrealized: 0,
+      ),
+    ];
+    await tester.pumpWidget(_app(separated, now: now, hidden: false));
+    await tester.pumpAndSettle();
+    final chart = tester.widget<LineChart>(find.byType(LineChart).first);
+    expect(chart.data.lineBarsData.first.spots, [
+      const FlSpot(0, 500000),
+      FlSpot.nullSpot,
+      const FlSpot(1, 600000),
+    ]);
+  });
+
   testWidgets('range selector reports an empty seven day window', (
     tester,
   ) async {

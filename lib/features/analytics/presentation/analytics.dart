@@ -5,12 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../features/ledger/application/ledger_controller.dart';
-import '../../../features/ledger/presentation/trade_ui.dart';
-import '../../../features/prices/application/refresh_controller.dart';
-import '../../../features/prices/data/quote_repository.dart';
-import '../../../features/prices/domain/quote_set.dart';
-import '../../../features/settings/application/preferences.dart';
+import '../../ledger/application/ledger_controller.dart';
+import '../../ledger/presentation/trade_ui.dart';
+import '../../prices/application/refresh_controller.dart';
+import '../../prices/data/quote_repository.dart';
+import '../../prices/domain/quote_set.dart';
+import '../../settings/application/preferences.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../shared/amount_text.dart';
 import '../domain/timeline.dart';
@@ -288,6 +288,7 @@ Widget _lineChart({
   final fresh = <FlSpot>[];
   final marked = <FlSpot>[];
   final values = <double>[];
+  Point? previous;
   for (final point in points) {
     final amount = primary(point);
     final x = _x(point, origin);
@@ -298,9 +299,13 @@ Widget _lineChart({
       final y = amount.toDouble();
       values.add(y);
       final isFresh = point.status == Freshness.fresh;
+      if (isFresh && previous != null && !joinsPrices(previous, point)) {
+        fresh.add(FlSpot.nullSpot);
+      }
       fresh.add(isFresh ? FlSpot(x, y) : FlSpot.nullSpot);
       marked.add(isFresh ? FlSpot.nullSpot : FlSpot(x, y));
     }
+    previous = point;
   }
   if (values.isEmpty) return _emptyPlot();
   final bounds = _bounds(values);
@@ -348,6 +353,7 @@ Widget _gainChart({
   final unrealized = <FlSpot>[];
   final unrealizedMarks = <FlSpot>[];
   final allValues = <double>[];
+  Point? previous;
   for (final point in points) {
     final x = _x(point, origin);
     final realizedValue = point.realized.toDouble();
@@ -362,9 +368,13 @@ Widget _gainChart({
       final y = open.toDouble();
       allValues.add(y);
       final isFresh = point.status == Freshness.fresh;
+      if (isFresh && previous != null && !joinsPrices(previous, point)) {
+        unrealized.add(FlSpot.nullSpot);
+      }
       unrealized.add(isFresh ? FlSpot(x, y) : FlSpot.nullSpot);
       unrealizedMarks.add(isFresh ? FlSpot.nullSpot : FlSpot(x, y));
     }
+    previous = point;
   }
   final bounds = _bounds(allValues, includeZero: true);
   final bars = <LineChartBarData>[
@@ -391,6 +401,11 @@ Widget _gainChart({
           color: value == 0 ? Colors.grey : Colors.grey.withValues(alpha: .2),
           strokeWidth: value == 0 ? 1.5 : 1,
         ),
+      ),
+      extraLinesData: ExtraLinesData(
+        horizontalLines: [
+          HorizontalLine(y: 0, color: Colors.grey, strokeWidth: 1.5),
+        ],
       ),
       titlesData: _titles(
         (x) => DateFormat.MMMd(

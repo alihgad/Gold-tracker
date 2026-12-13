@@ -14,9 +14,11 @@ class SettingsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = AppLocalizations.of(context)!;
     final policy = ref.watch(lockProvider).asData?.value;
-    return ref
-        .watch(preferencesProvider)
-        .when(
+    return Scaffold(
+      appBar: AppBar(title: Text(text.settings)),
+      body: ref
+          .watch(preferencesProvider)
+          .when(
           loading: () => Center(
             child: CircularProgressIndicator(semanticsLabel: text.loading),
           ),
@@ -147,7 +149,8 @@ class SettingsPage extends ConsumerWidget {
               ),
             ),
           ),
-        );
+          ),
+    );
   }
 
   Future<void> _save(

@@ -21,7 +21,7 @@ Future<List<QuoteSet>> loadQuoteSets(
         : 'AND s.fetched_at_utc<=?'}
  ORDER BY s.fetched_at_utc,s.id,p.karat
  ''',
-    [if (latestFor != null) latestFor.name, if (asOfMs != null) asOfMs],
+    [if (latestFor != null) latestFor.name, ?asOfMs],
   );
   final result = <QuoteSet>[];
   var index = 0;
@@ -67,8 +67,9 @@ class QuoteRepository {
     return db.transaction((tx) async {
       if (!active()) return false;
       final previous = await loadQuoteSets(tx, latestFor: set.source);
-      if (previous.isNotEmpty && previous.single.sameObservation(set))
-        return false;
+      if (previous.isNotEmpty && previous.single.sameObservation(set)) {
+        return true;
+      }
       final id = await tx.insert('quote_sets', {
         'source': set.source.name,
         'fetched_at_utc': set.fetchedAtMs,

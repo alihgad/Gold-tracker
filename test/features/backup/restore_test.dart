@@ -37,6 +37,35 @@ void main() {
     expect(preview.isCurrent(null), isFalse);
   });
 
+  test(
+    'validates large unordered quote-set references within supported limits',
+    () {
+      const count = 40000;
+      final firstFetch = DateTime.now().millisecondsSinceEpoch - count;
+      final sets = [
+        for (var id = count; id > 0; id--)
+          {'id': id, 'source': 'daleelak', 'fetched_at_utc': firstFetch + id},
+      ];
+      final prices = [
+        for (var id = count; id > 0; id--)
+          {
+            'set_id': id,
+            'karat': 24,
+            'dealer': null,
+            'quoted_at_utc': firstFetch + id,
+            'dealer_buy_piastres_per_gram': 50000,
+            'dealer_sell_piastres_per_gram': 51000,
+            'stale': 0,
+          },
+      ];
+      final encoded = utf8.encode(
+        jsonEncode(payload(quoteSets: sets, goldPrices: prices)),
+      );
+      expect(decodeAndValidateBackup(encoded).quoteCount, count);
+    },
+    timeout: const Timeout(Duration(seconds: 20)),
+  );
+
   test('rejects oversells and inconsistent trade totals before preview', () {
     final raw = payload(
       transactions: [trade(1, 'sell', 1000), trade(2, 'buy', 1000)],
@@ -151,12 +180,14 @@ void main() {
 
 Map<String, Object?> payload({
   List<Map<String, Object?>> transactions = const [],
+  List<Map<String, Object?>> quoteSets = const [],
+  List<Map<String, Object?>> goldPrices = const [],
   Uint8List? photo,
 }) => {
   'schema': 1,
   'transactions': transactions,
-  'quote_sets': <Map<String, Object?>>[],
-  'gold_prices': <Map<String, Object?>>[],
+  'quote_sets': quoteSets,
+  'gold_prices': goldPrices,
   'settings': {
     'locale': 'en',
     'theme': 'dark',

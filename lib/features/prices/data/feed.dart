@@ -9,6 +9,7 @@ import 'provider_contract.dart';
 
 typedef FeedReply = ({QuoteSet? batch, String? etag, Duration? cooldown});
 typedef FetchFeed = Future<FeedReply> Function(QuoteSource source, String? tag);
+typedef PersistFeed = Future<bool> Function(QuoteSet batch);
 
 class QuotaExceeded implements Exception {
   const QuotaExceeded(this.delay);
@@ -18,8 +19,9 @@ class QuotaExceeded implements Exception {
 Duration? parseDelay(String? value, DateTime now) {
   if (value == null) return null;
   final seconds = int.tryParse(value);
-  if (seconds != null && seconds >= 0 && seconds <= 2147483647)
+  if (seconds != null && seconds >= 0 && seconds <= 2147483647) {
     return Duration(seconds: seconds);
+  }
   try {
     final delay = HttpDate.parse(value).difference(now);
     return delay.isNegative ? Duration.zero : delay;
@@ -51,7 +53,7 @@ class PublicFeed {
     try {
       final reply = await _client.get<ResponseBody>(
         url,
-        options: Options(headers: {if (tag != null) 'If-None-Match': tag}),
+        options: Options(headers: {'If-None-Match': ?tag}),
         cancelToken: cancel,
       );
       final now = DateTime.fromMillisecondsSinceEpoch(clock(), isUtc: true);
@@ -65,20 +67,25 @@ class PublicFeed {
       if (header('ratelimit-remaining') == '0') observe('ratelimit-reset');
       final limit = int.tryParse(header('daily-limit') ?? '');
       if (limit != null &&
-          (int.tryParse(header('daily-used') ?? '') ?? 0) >= limit)
+          (int.tryParse(header('daily-used') ?? '') ?? 0) >= limit) {
         observe('daily-reset');
-      if (reply.statusCode == 429)
+      }
+      if (reply.statusCode == 429) {
         throw QuotaExceeded(delay ?? const Duration(minutes: 1));
-      if (reply.statusCode == 304 && tag != null)
+      }
+      if (reply.statusCode == 304 && tag != null) {
         return (batch: null, etag: tag, cooldown: delay);
-      if (reply.statusCode != 200)
+      }
+      if (reply.statusCode != 200) {
         throw const HttpException('Feed unavailable');
+      }
       final bytes = BytesBuilder(copy: false);
       await for (final chunk in reply.data!.stream.timeout(
         const Duration(seconds: 10),
       )) {
-        if (bytes.length + chunk.length > 1048576)
+        if (bytes.length + chunk.length > 1048576) {
           throw const FormatException();
+        }
         bytes.add(chunk);
       }
       final parser = source == QuoteSource.daleelak
@@ -107,7 +114,7 @@ class RefreshCycle {
   final _failures = <QuoteSource, int>{};
   Future<QuoteFailure?> run(
     Set<QuoteSource> allowed,
-    Future<void> Function(QuoteSet) save,
+    PersistFeed save,
     bool Function() active,
   ) async {
     QuoteFailure? failure;
@@ -120,7 +127,11 @@ class RefreshCycle {
         final q = reply.batch;
         if (q != null) {
           if (q.source != source) throw const FormatException();
-          await save(q);
+          final persisted = await save(q);
+          if (!persisted) {
+            if (!active()) return null;
+            throw StateError('Feed batch was not persisted');
+          }
         } else if (!_tags.containsKey(source)) {
           throw const FormatException();
         }
@@ -130,8 +141,11 @@ class RefreshCycle {
         _next[source] =
             clock() +
             (reply.cooldown?.inMilliseconds ?? 0).clamp(300000, 1 << 52);
-        if (q != null && q.complete && q.freshness(clock()) == Freshness.fresh)
+        if (q != null &&
+            q.complete &&
+            q.freshness(clock()) == Freshness.fresh) {
           return null;
+        }
       } catch (error) {
         failure = switch (error) {
           QuotaExceeded() => QuoteFailure.rateLimit,

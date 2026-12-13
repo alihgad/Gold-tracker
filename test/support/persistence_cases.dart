@@ -69,15 +69,30 @@ void persistenceCases(
     };
   }
 
-  Future<void> seedSnapshots() async {
+  Future<void> seedSnapshots({
+    required List<int> expectedAutomaticTimes,
+  }) async {
     final db = await database.open();
+    final generated = await db.query('portfolio_snapshots', orderBy: 'at_utc');
+    expect(
+      generated.map((row) => row['at_utc']),
+      expectedAutomaticTimes,
+      reason: 'committed trades must create snapshots before fixture rows are seeded',
+    );
     for (final instant in [tradeTime - 1, tradeTime, tradeTime + 3]) {
-      await db.insert('portfolio_snapshots', {
+      final values = {
         'at_utc': instant,
         'remaining_cost_piastres': 1,
         'realized_piastres': 0,
         'status': 'unavailable',
-      });
+      };
+      final updated = await db.update(
+        'portfolio_snapshots',
+        values,
+        where: 'at_utc = ?',
+        whereArgs: [instant],
+      );
+      if (updated == 0) await db.insert('portfolio_snapshots', values);
     }
   }
 
@@ -312,7 +327,7 @@ void persistenceCases(
           Mutation.add(draft(kind: Kind.sell, time: tradeTime + 1)),
           expectedRevision: 1,
         );
-        await seedSnapshots();
+        await seedSnapshots(expectedAutomaticTimes: [tradeTime, tradeTime + 1]);
         final storedBefore = await storedRows();
         final Mutation change;
         final Matcher error;
@@ -352,7 +367,7 @@ BEGIN SELECT RAISE(FAIL, 'test write failure'); END
         Mutation.add(draft()),
         expectedRevision: 0,
       );
-      await seedSnapshots();
+      await seedSnapshots(expectedAutomaticTimes: [tradeTime]);
       final before = await storedRows();
       for (final mutation in [
         Mutation.add(draft(time: now + 1)),
@@ -376,7 +391,10 @@ BEGIN SELECT RAISE(FAIL, 'test write failure'); END
       final snapshots = await (await database.open()).query(
         'portfolio_snapshots',
       );
-      expect(snapshots.map((row) => row['at_utc']), [tradeTime - 1]);
+      expect(snapshots.map((row) => row['at_utc']), [
+        tradeTime - 1,
+        tradeTime + 3,
+      ]);
       await repository.apply(Mutation.remove(1), expectedRevision: 2);
       final replacement = await repository.apply(
         Mutation.add(draft()),

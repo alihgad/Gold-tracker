@@ -1,7 +1,13 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gold_tracker/app/app.dart';
+import 'package:gold_tracker/app/router.dart';
+import 'package:gold_tracker/core/database.dart';
 import 'package:gold_tracker/features/ledger/application/ledger_controller.dart';
+import 'package:gold_tracker/features/ledger/data/trade_repository.dart';
 import 'package:gold_tracker/features/ledger/data/trade_record.dart';
 import 'package:gold_tracker/features/ledger/domain/replay.dart';
 import 'package:gold_tracker/features/ledger/presentation/history.dart';
@@ -12,8 +18,11 @@ import 'package:gold_tracker/features/prices/application/refresh_controller.dart
 import 'package:gold_tracker/features/settings/application/preferences.dart';
 import 'package:gold_tracker/features/settings/data/settings_repository.dart';
 import 'package:gold_tracker/l10n/app_localizations.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
+  sqfliteFfiInit();
+
   testWidgets(
     'history orders newest tied ID first and filters by both fields',
     (tester) async {
@@ -64,6 +73,130 @@ void main() {
       );
     },
   );
+
+  testWidgets('sale preview uses historical availability and acceptance totals', (
+    tester,
+  ) async {
+    final records = [
+      _record(1, Kind.buy, 24, 5000, 600000, 0),
+      _record(2, Kind.buy, 24, 5000, 700000, 1000),
+    ];
+    await tester.pumpWidget(
+      _app(const TradeFormPage(sell: true), records: records),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('trade-weight')), '3');
+    await tester.enterText(find.byKey(const ValueKey('trade-amount')), '8000');
+    await tester.pumpAndSettle();
+    expect(find.text('Available weight'), findsOneWidget);
+    // ignore: avoid_print
+    print(tester.widgetList<Text>(find.byType(Text)).map((widget) => widget.data).toList());
+    expect(find.textContaining('10 g'), findsOneWidget);
+    expect(find.textContaining('+4,500.00'), findsOneWidget);
+  });
+
+  testWidgets('purchase double tap commits once and exact total survives reopen', (
+    tester,
+  ) async {
+    final (container, database, directory) = await _realApp(tester);
+    addTearDown(() async {
+      container.dispose();
+      await database.close();
+      await directory.delete(recursive: true);
+    });
+    await tester.tap(find.byKey(const ValueKey('new-buy')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('trade-weight')), '5');
+    await tester.enterText(find.byKey(const ValueKey('trade-amount')), '650000');
+    await tester.tap(find.byKey(const ValueKey('mode-total')));
+    // Switching mode intentionally clears the amount; enter the total after it.
+    await tester.enterText(find.byKey(const ValueKey('trade-amount')), '32500');
+    await tester.tap(find.byKey(const ValueKey('save-trade')));
+    await tester.tap(find.byKey(const ValueKey('save-trade')));
+    await tester.pumpAndSettle();
+    final rows = await (await database.open()).query('transactions');
+    expect(rows, hasLength(1));
+    expect(rows.single['total_piastres'], 3250000);
+    expect(find.byKey(const ValueKey('tab-page-home')), findsOneWidget);
+    // The durable row is checked again using a new connection below.
+    await container.read(databaseProvider).close();
+    final reopened = GoldDatabase(
+      factory: databaseFactoryFfi,
+      path: '${directory.path}/trade-ui.db',
+    );
+    expect(
+      (await (await reopened.open()).query('transactions')).single[
+        'total_piastres'
+      ],
+      3250000,
+    );
+    await reopened.close();
+  });
+
+  testWidgets('delete cancel preserves row and valid karat edit keeps identity', (
+    tester,
+  ) async {
+    final directory = await Directory.systemTemp.createTemp('gold_trade_edit_');
+    final database = GoldDatabase(
+      factory: databaseFactoryFfi,
+      path: '${directory.path}/trade-ui.db',
+    );
+    await TradeRepository(database, nowMs: () => 5000).apply(
+      Mutation.add((
+        timeMs: 1000,
+        kind: Kind.buy,
+        karat: 24,
+        mg: 5000,
+        input: 650000,
+        mode: InputMode.perGram,
+      )),
+      expectedRevision: 0,
+    );
+    final container = ProviderContainer(
+      overrides: [
+        databaseProvider.overrideWithValue(database),
+        preferencesProvider.overrideWithBuild(
+          (ref, _) async => const PreferencesSnapshot(
+            locale: Locale('en'),
+            themeMode: ThemeMode.system,
+            onboardingStep: 0,
+            onboardingComplete: true,
+            hideBalances: false,
+          ),
+        ),
+        clockProvider.overrideWithValue(() => 5000),
+      ],
+    );
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: const GoldApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    container.read(appRouterProvider).push('/transactions/1');
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel').last);
+    await tester.pumpAndSettle();
+    expect((await (await database.open()).query('transactions')), hasLength(1));
+
+    await tester.tap(find.byTooltip('Edit'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('karat-21')));
+    await tester.tap(find.byKey(const ValueKey('save-trade')));
+    await tester.pumpAndSettle();
+    final row = (await (await database.open()).query('transactions')).single;
+    expect(row['id'], 1);
+    expect(row['karat'], 21);
+    expect(row['created_at_utc'], 5000);
+    expect(row['updated_at_utc'], 5000);
+    await tester.pumpWidget(const SizedBox.shrink());
+    container.dispose();
+    await database.close();
+    await directory.delete(recursive: true);
+  });
 
   testWidgets(
     'portfolio retains realized loss and marks unquoted holding unavailable',
@@ -145,6 +278,36 @@ Widget _app(Widget child, {required List<TradeRecord> records}) {
       home: Scaffold(body: child),
     ),
   );
+}
+
+Future<(ProviderContainer, GoldDatabase, Directory)> _realApp(
+  WidgetTester tester,
+) async {
+  final directory = await Directory.systemTemp.createTemp('gold_trade_form_');
+  final database = GoldDatabase(
+    factory: databaseFactoryFfi,
+    path: '${directory.path}/trade-ui.db',
+  );
+  final container = ProviderContainer(
+    overrides: [
+      databaseProvider.overrideWithValue(database),
+      preferencesProvider.overrideWithBuild(
+        (ref, _) async => const PreferencesSnapshot(
+          locale: Locale('en'),
+          themeMode: ThemeMode.system,
+          onboardingStep: 0,
+          onboardingComplete: true,
+          hideBalances: false,
+        ),
+      ),
+      clockProvider.overrideWithValue(() => 5000),
+    ],
+  );
+  await tester.pumpWidget(
+    UncontrolledProviderScope(container: container, child: const GoldApp()),
+  );
+  await tester.pumpAndSettle();
+  return (container, database, directory);
 }
 
 TradeRecord _record(int id, Kind kind, int karat, int mg, int input, int at) =>

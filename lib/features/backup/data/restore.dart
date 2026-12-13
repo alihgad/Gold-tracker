@@ -113,6 +113,7 @@ ValidatedBackup decodeAndValidateBackup(List<int> clear) {
     replay(trades, nowMs: now);
     final setIds = <int>{};
     final setObservations = <String>{};
+    final setRowsById = <int, Map<String, Object?>>{};
     final quoteSetById = <int, Map<int, Quote>>{};
     final sources = <int, QuoteSource>{};
     for (final row in sets) {
@@ -131,6 +132,7 @@ ValidatedBackup decodeAndValidateBackup(List<int> clear) {
         throw const FormatException();
       }
       sources[id] = source;
+      setRowsById[id] = row;
       quoteSetById[id] = {};
     }
     for (final row in prices) {
@@ -152,7 +154,7 @@ ValidatedBackup decodeAndValidateBackup(List<int> clear) {
       quotes[karat] = quote;
     }
     for (final entry in quoteSetById.entries) {
-      final row = sets.singleWhere((row) => row['id'] == entry.key);
+      final row = setRowsById[entry.key]!;
       QuoteSet(
         id: entry.key,
         source: sources[entry.key]!,

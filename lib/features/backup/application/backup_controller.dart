@@ -30,6 +30,46 @@ enum BackupFailure {
   cancelled,
 }
 
+typedef EncryptedShare = Future<void> Function(File file);
+typedef EncryptedPick = Future<Uint8List?> Function();
+
+final backupTempDirectoryProvider = Provider<Future<Directory> Function()>(
+  (ref) => getTemporaryDirectory,
+);
+
+final encryptedShareProvider = Provider<EncryptedShare>((ref) => (file) async {
+  await SharePlus.instance.share(
+    ShareParams(
+      files: [XFile(file.path)],
+      fileNameOverrides: ['gold-backup.gld'],
+    ),
+  );
+});
+
+final encryptedPickProvider = Provider<EncryptedPick>((ref) => _pickEncrypted);
+
+Future<Uint8List?> _pickEncrypted() async {
+  final result = await FilePicker.pickFiles(
+    type: FileType.custom,
+    allowedExtensions: const ['gld'],
+  );
+  if (result.isEmpty) return null;
+  final picked = result.single;
+  final size = await picked.length();
+  if (size == null) throw BackupFailure.invalid;
+  if (size > maxBackupBytes) throw BackupFailure.tooLarge;
+  final builder = BytesBuilder(copy: false);
+  await for (final chunk in picked.readAsByteStream()) {
+    if (chunk.length > maxBackupBytes - builder.length) {
+      throw BackupFailure.tooLarge;
+    }
+    builder.add(chunk);
+  }
+  final bytes = builder.takeBytes();
+  if (bytes.length != size) throw BackupFailure.invalid;
+  return bytes;
+}
+
 final backupControllerProvider = Provider<BackupController>(
   (ref) => BackupController(ref),
 );
@@ -47,19 +87,14 @@ final class BackupController {
       final data = await _snapshot(database);
       final clear = Uint8List.fromList(utf8.encode(jsonEncode(data)));
       final sealed = await Isolate.run(() => Envelope.seal(clear, password));
-      final directory = await getTemporaryDirectory();
+      final directory = await ref.read(backupTempDirectoryProvider)();
       await _cleanEncryptedTemps(directory);
       final file = File(
         '${directory.path}/gold-${DateTime.now().microsecondsSinceEpoch}.gld',
       );
       try {
         await file.writeAsBytes(sealed, flush: true);
-        await SharePlus.instance.share(
-          ShareParams(
-            files: [XFile(file.path)],
-            fileNameOverrides: ['gold-backup.gld'],
-          ),
-        );
+        await ref.read(encryptedShareProvider)(file);
       } finally {
         try {
           await file.delete();
@@ -75,24 +110,8 @@ final class BackupController {
   Future<ValidatedBackup> chooseAndValidate(String password) async {
     _pending = null;
     _checkPassword(password);
-    final result = await FilePicker.pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['gld'],
-    );
-    if (result.isEmpty) throw BackupFailure.cancelled;
-    final picked = result.single;
-    final size = await picked.length();
-    if (size == null) throw BackupFailure.invalid;
-    if (size > maxBackupBytes) throw BackupFailure.tooLarge;
-    final builder = BytesBuilder(copy: false);
-    await for (final chunk in picked.readAsByteStream()) {
-      if (chunk.length > maxBackupBytes - builder.length) {
-        throw BackupFailure.tooLarge;
-      }
-      builder.add(chunk);
-    }
-    final bytes = builder.takeBytes();
-    if (bytes.length != size) throw BackupFailure.invalid;
+    final bytes = await ref.read(encryptedPickProvider)();
+    if (bytes == null) throw BackupFailure.cancelled;
     try {
       final clear = await Isolate.run(
         () => Envelope.open(Uint8List.fromList(bytes), password),

@@ -338,6 +338,7 @@ class _EditorState extends ConsumerState<_Editor> {
                       children: [
                         for (final k in karats)
                           ChoiceChip(
+                            key: ValueKey('karat-$k'),
                             label: Text(t.karatLabel(k)),
                             selected: k == _karat,
                             onSelected: (selected) {

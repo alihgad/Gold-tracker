@@ -80,9 +80,11 @@ final class QuotesController extends AsyncNotifier<QuoteSet?> {
     try {
       final cycle = _cycle;
       if (cycle != null) {
-        failure = await cycle.run(repo.allowed, (batch) async {
-          await repo.store(batch, active: active);
-        }, active);
+        failure = await cycle.run(
+          repo.allowed,
+          (batch) => repo.store(batch, active: active),
+          active,
+        );
       }
       if (!active()) return;
       final latest = await repo.select(clock());

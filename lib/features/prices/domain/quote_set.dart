@@ -26,8 +26,9 @@ final class QuoteSet {
     required this.fetchedAtMs,
     required Map<int, Quote> prices,
   }) : prices = Map.unmodifiable(prices) {
-    if (prices.isEmpty || fetchedAtMs < 0 || fetchedAtMs > 8640000000000000)
+    if (prices.isEmpty || fetchedAtMs < 0 || fetchedAtMs > 8640000000000000) {
       throw const FormatException();
+    }
     for (final row in prices.entries) {
       final q = row.value;
       if (!const [24, 21, 18].contains(row.key) ||
@@ -103,8 +104,9 @@ QuoteSet? selectQuotes(Iterable<QuoteSet> candidates, int nowMs) {
   }
 
   for (final s in candidates) {
-    if (s.fetchedAtMs <= nowMs && (best == null || compare(s, best) > 0))
+    if (s.fetchedAtMs <= nowMs && (best == null || compare(s, best) > 0)) {
       best = s;
+    }
   }
   return best;
 }
