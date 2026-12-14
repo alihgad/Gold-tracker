@@ -13,7 +13,7 @@ Daleelak is enabled as the approved primary provider and Qintar as the approved 
 - Before the latest shell/settings changes, the host gates passed: format on 80 files with 0 changes, `flutter analyze --no-pub` with no issues, `flutter test --no-pub --reporter expanded` with 94 passing, and `git diff --check` with exit 0 (CRLF warnings only). These gates must be rerun against the current navigation update.
 - Latest focused evidence: `dart format` (12 files, 0 changes), `flutter analyze --no-pub` (no issues), price tests (22 passed), app and analytics-page tests (14 passed), and the Home liquidation-summary test (1 passed). The combined wider run exposed the still-open purchase double-tap UI failure in T25 and was stopped while a subsequent trade presentation test stalled; no full-suite pass is claimed.
 - Earlier focused evidence: offline journey host test passed on isolated SQLite; analytics (8), persistence (11) and backup (19) tests were reported passing by their owners.
-- Android debug APK build succeeded in the prior revision. Rebuild after the live-provider change. The T31 isolated two-process relaunch retest remains pending; it uses `journey-v2.db` and preserves the older probe file. No iOS build/device evidence exists.
+- Android debug APK rebuilt successfully after the live-provider change. The T31 isolated two-process relaunch retest remains pending; it uses `journey-v2.db` and preserves the older probe file. No iOS build/device evidence exists.
 - Device operator reported that `flutter install` printed “Uninstalling old version...” while restoring the ordinary debug APK, and the isolated probe directory was absent afterward. The operator stopped device work; do not treat any prior device state as persistence evidence.
 
 ## Open gates
