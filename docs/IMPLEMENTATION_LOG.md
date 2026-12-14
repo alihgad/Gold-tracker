@@ -140,5 +140,11 @@ This pass concerns Markdown only. The handoff comprises AGENTS, TASKS and 25 doc
 ## 2026-12-14 — Price-feed debug diagnostics
 
 - Added debug-console events for disabled providers, HTTP status/timing/content type, bounded response size, normalized price rows, selected view state, and stable failure categories. Raw response bodies, validators, exception text, profile data and holdings are not logged. Debug output is disabled in release builds.
-- Production still makes no provider requests because `approvedSources` is empty pending source approval. No provider gate or production behavior was changed.
-- `dart format` completed with no outstanding formatting changes; `flutter analyze --no-pub` passed with no issues. Focused price tests remain unverified: Flutter could not access `build/native_assets/windows/sqlite3.dll` while another Flutter test run was active. A `flutter test` run was attempted but did not start. T39 remains open.
+- Price diagnostics are covered by the focused suite. `flutter analyze --no-pub` passed with no issues; the final focused price suite passed 22 tests.
+
+## 2026-12-14 — Enabling approved price providers
+
+- Current public GET probes returned HTTP 200 for Daleelak (23:58 UTC) and Qintar (same Cairo date). Current docs and live `iSagha` values verified EGP/g units, all three karats, side direction, attribution terms and source cadence. Evidence and sanitized observations are in `docs/PRICE_EVIDENCE.md`; no credentials, personal data or holdings were sent.
+- Enabled Daleelak as primary and Qintar as fallback. Daleelak allows commercial use with visible attribution and documents request limits; Qintar's numeric quota is unpublished, so successful refreshes are throttled to one hour and failed retries to at least 15 minutes. Daleelak's current quote observation is over two hours old and is therefore displayed as stale until refreshed.
+- Deterministic tests do not contact providers: app test harnesses override the repository with an empty allow-list. Verification: format on 12 files (0 changes), analyze (no issues), prices (22 passed), app/analytics-page (14 passed), and Home liquidation summary (1 passed). Android build is pending for this revision.
+- The wider combined run still has an open T25 purchase-form test failure and stalled trade presentation test; this does not change the price-suite result. T38–T39 and full regression remain open.
