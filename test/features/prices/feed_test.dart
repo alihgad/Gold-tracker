@@ -113,6 +113,26 @@ void main() {
   });
 
   test(
+    'Qintar is not polled more than once per hour after a success',
+    () async {
+      var now = 0;
+      var calls = 0;
+      final cycle = RefreshCycle((source, _) async {
+        calls++;
+        return (batch: _complete(source, now, now), etag: null, cooldown: null);
+      }, () => now);
+
+      await cycle.run({QuoteSource.qintar}, (_) async => true, () => true);
+      now = const Duration(minutes: 59).inMilliseconds;
+      await cycle.run({QuoteSource.qintar}, (_) async => true, () => true);
+      expect(calls, 1);
+      now = const Duration(hours: 1).inMilliseconds;
+      await cycle.run({QuoteSource.qintar}, (_) async => true, () => true);
+      expect(calls, 2);
+    },
+  );
+
+  test(
     'stale primary quote falls through and fresh fallback wins by batch',
     () async {
       const now = 900000000000;

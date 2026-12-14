@@ -10,7 +10,7 @@ void main() {
   sqfliteFfiInit();
 
   test(
-    'disabled sources neither select nor store and leave cache untouched',
+    'unapproved Qintar cannot select or store and leaves cache untouched',
     () async {
       final dir = await Directory.systemTemp.createTemp('gold-quotes-');
       final db = GoldDatabase(
@@ -19,7 +19,7 @@ void main() {
       );
       try {
         final repo = QuoteRepository(db);
-        final set = _set(1_800_000_000_000);
+        final set = _set(1_800_000_000_000, source: QuoteSource.qintar);
         expect(await repo.select(set.fetchedAtMs), isNull);
         expect(await repo.store(set, active: () => true), isFalse);
         final native = await db.open();
@@ -84,8 +84,8 @@ void main() {
   );
 }
 
-QuoteSet _set(int at) => QuoteSet(
-  source: QuoteSource.daleelak,
+QuoteSet _set(int at, {QuoteSource source = QuoteSource.daleelak}) => QuoteSet(
+  source: source,
   fetchedAtMs: at,
   prices: {
     24: (dealer: 'A', quotedAtMs: at, buy: 682268, sell: 689000, stale: false),

@@ -5,7 +5,7 @@ import 'package:gold_tracker/features/prices/data/provider_contract.dart';
 import 'package:gold_tracker/features/prices/domain/quote_set.dart';
 
 void main() {
-  const now = 1797084000000;
+  const now = 1797206400000;
 
   test('Daleelak selects the highest valid dealer row and preserves exact decimals', () {
     final bytes = utf8.encode(
@@ -89,18 +89,22 @@ void main() {
     );
   });
 
-  test('Qintar maps documented karats and quote timestamp', () {
+  test('Qintar maps live documented values and quote timestamp', () {
     final set = parseQintar(
       utf8.encode(
-        '''{"success":true,"data":{"gold":{"K24":{"buy":6789.52,"sell":6812.52},"K21":{"buy":5941.25,"sell":5961.25},"K18":{"buy":5074,"sell":5091}},"lastUpdated":"2026-12-12T14:00:30.264Z"}}''',
+        '''{"success":true,"data":{"gold":{"K24":{"buy":6674.15,"sell":6755.38},"K21":{"buy":5840.17,"sell":5911.25},"K18":{"buy":5032,"sell":5049}},"lastUpdated":"2026-12-13T23:30:20.050Z"}}''',
       ),
       fetchedAtMs: now,
     );
-    expect(set.dealerBuys, {24: 678952, 21: 594125, 18: 507400});
-    expect(set.prices[18]?.sell, 509100);
+    expect(set.dealerBuys, {24: 667415, 21: 584017, 18: 503200});
+    expect(set.prices.map((karat, quote) => MapEntry(karat, quote.sell)), {
+      24: 675538,
+      21: 591125,
+      18: 504900,
+    });
     expect(
       set.prices[24]?.quotedAtMs,
-      DateTime.utc(2026, 12, 12, 14, 0, 30, 264).millisecondsSinceEpoch,
+      DateTime.utc(2026, 12, 13, 23, 30, 20, 50).millisecondsSinceEpoch,
     );
   });
 
@@ -141,9 +145,8 @@ void main() {
     );
   });
 
-  test('only the approved primary provider is enabled', () {
-    expect(approvedSources, {QuoteSource.daleelak});
-    expect(approvedSources, isNot(contains(QuoteSource.qintar)));
+  test('approved primary and fallback providers are enabled', () {
+    expect(approvedSources, {QuoteSource.daleelak, QuoteSource.qintar});
     final candidate = QuoteSet(
       source: QuoteSource.daleelak,
       fetchedAtMs: now,

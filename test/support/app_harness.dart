@@ -5,6 +5,8 @@ import 'package:gold_tracker/core/database.dart';
 import 'package:gold_tracker/features/ledger/application/ledger_controller.dart';
 import 'package:gold_tracker/features/ledger/data/trade_record.dart';
 import 'package:gold_tracker/features/ledger/domain/replay.dart';
+import 'package:gold_tracker/features/prices/application/refresh_controller.dart';
+import 'package:gold_tracker/features/prices/data/quote_repository.dart';
 import 'package:gold_tracker/features/settings/application/preferences.dart';
 import 'package:gold_tracker/features/settings/data/settings_repository.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -35,6 +37,12 @@ ProviderContainer createAppContainer({
           revision: 0,
           records: <TradeRecord>[],
           positions: <int, Position>{},
+        ),
+      ),
+      quoteRepositoryProvider.overrideWithValue(
+        QuoteRepository(
+          GoldDatabase(factory: databaseFactoryFfi),
+          allowed: const {},
         ),
       ),
       if (initialRoute != null)

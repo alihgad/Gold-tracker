@@ -2,13 +2,17 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gold_tracker/core/database.dart';
 import 'package:gold_tracker/features/analytics/domain/timeline.dart';
 import 'package:gold_tracker/features/analytics/presentation/analytics.dart';
 import 'package:gold_tracker/features/ledger/application/ledger_controller.dart';
+import 'package:gold_tracker/features/prices/application/refresh_controller.dart';
+import 'package:gold_tracker/features/prices/data/quote_repository.dart';
 import 'package:gold_tracker/features/prices/domain/quote_set.dart';
 import 'package:gold_tracker/features/settings/application/preferences.dart';
 import 'package:gold_tracker/features/settings/data/settings_repository.dart';
 import 'package:gold_tracker/l10n/app_localizations.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   const start = 1796083200000;
@@ -122,6 +126,12 @@ void main() {
 Widget _app(List<Point> points, {required int now, required bool hidden}) =>
     ProviderScope(
       overrides: [
+        quoteRepositoryProvider.overrideWithValue(
+          QuoteRepository(
+            GoldDatabase(factory: databaseFactoryFfi),
+            allowed: const {},
+          ),
+        ),
         analyticsPointsProvider.overrideWith((ref) async => points),
         clockProvider.overrideWithValue(() => now),
         preferencesProvider.overrideWithBuild(

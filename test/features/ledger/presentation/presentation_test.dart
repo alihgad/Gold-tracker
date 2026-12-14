@@ -16,6 +16,7 @@ import 'package:gold_tracker/features/ledger/presentation/trade_ui.dart';
 import 'package:gold_tracker/features/portfolio/presentation/home.dart';
 import 'package:gold_tracker/features/portfolio/presentation/portfolio.dart';
 import 'package:gold_tracker/features/prices/application/refresh_controller.dart';
+import 'package:gold_tracker/features/prices/data/quote_repository.dart';
 import 'package:gold_tracker/features/settings/application/preferences.dart';
 import 'package:gold_tracker/features/settings/data/settings_repository.dart';
 import 'package:gold_tracker/l10n/app_localizations.dart';
@@ -104,13 +105,13 @@ void main() {
   testWidgets(
     'purchase double tap commits once and exact total survives reopen',
     (tester) async {
-      final (container, database, directory, router) = await _realApp(tester);
+      final (container, database, path, router) = await _realApp(tester);
       addTearDown(() async {
         await tester.pumpWidget(const SizedBox.shrink());
         router.dispose();
         container.dispose();
         await database.close();
-        await directory.delete(recursive: true);
+        await File(path).delete();
       });
       await tester.tap(find.byKey(const ValueKey('real-new-trade')));
       await _pumpUntil(tester, find.byKey(const ValueKey('save-trade')));
@@ -134,10 +135,7 @@ void main() {
       expect(find.byKey(const ValueKey('real-new-trade')), findsOneWidget);
       // The durable row is checked again using a new connection below.
       await container.read(databaseProvider).close();
-      final reopened = GoldDatabase(
-        factory: databaseFactoryFfi,
-        path: '${directory.path}/trade-ui.db',
-      );
+      final reopened = GoldDatabase(factory: databaseFactoryFfi, path: path);
       expect(
         (await (await reopened.open()).query('transactions'))
             .single['total_piastres'],
@@ -150,13 +148,8 @@ void main() {
   testWidgets(
     'delete cancel preserves row and valid karat edit keeps identity',
     (tester) async {
-      final directory = await Directory.systemTemp.createTemp(
-        'gold_trade_edit_',
-      );
-      final database = GoldDatabase(
-        factory: databaseFactoryFfi,
-        path: '${directory.path}/trade-ui.db',
-      );
+      final path = _databasePath('trade_edit');
+      final database = GoldDatabase(factory: databaseFactoryFfi, path: path);
       await TradeRepository(database, nowMs: () => 5000).apply(
         Mutation.add((
           timeMs: 1000,
@@ -216,7 +209,7 @@ void main() {
       router.dispose();
       container.dispose();
       await database.close();
-      await directory.delete(recursive: true);
+      await File(path).delete();
     },
   );
 
@@ -291,6 +284,12 @@ Widget _app(Widget child, {required List<TradeRecord> records}) {
         ),
       ),
       dealerBuysProvider.overrideWithValue(const <int, int>{}),
+      quoteRepositoryProvider.overrideWithValue(
+        QuoteRepository(
+          GoldDatabase(factory: databaseFactoryFfi),
+          allowed: const {},
+        ),
+      ),
       clockProvider.overrideWithValue(() => 5000),
     ],
     child: MaterialApp(
@@ -352,14 +351,11 @@ Future<void> _pumpUntil(WidgetTester tester, Finder target) async {
   expect(target, findsOneWidget);
 }
 
-Future<(ProviderContainer, GoldDatabase, Directory, GoRouter)> _realApp(
+Future<(ProviderContainer, GoldDatabase, String, GoRouter)> _realApp(
   WidgetTester tester,
 ) async {
-  final directory = await Directory.systemTemp.createTemp('gold_trade_form_');
-  final database = GoldDatabase(
-    factory: databaseFactoryFfi,
-    path: '${directory.path}/trade-ui.db',
-  );
+  final path = _databasePath('trade_form');
+  final database = GoldDatabase(factory: databaseFactoryFfi, path: path);
   final container = ProviderContainer(
     overrides: [
       databaseProvider.overrideWithValue(database),
@@ -380,8 +376,12 @@ Future<(ProviderContainer, GoldDatabase, Directory, GoRouter)> _realApp(
     UncontrolledProviderScope(container: container, child: _routerApp(router)),
   );
   await _pumpUntil(tester, find.byKey(const ValueKey('real-new-trade')));
-  return (container, database, directory, router);
+  return (container, database, path, router);
 }
+
+String _databasePath(String name) =>
+    '${Directory.systemTemp.path}${Platform.pathSeparator}'
+    'gold_${name}_${DateTime.now().microsecondsSinceEpoch}.db';
 
 TradeRecord _record(int id, Kind kind, int karat, int mg, int input, int at) =>
     TradeRecord.fromRow({

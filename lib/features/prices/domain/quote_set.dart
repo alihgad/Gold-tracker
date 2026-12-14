@@ -7,7 +7,7 @@ enum Freshness { fresh, stale, unknown, unavailable }
 enum QuoteFailure { offline, timeout, rateLimit, invalid, storage }
 
 // Keep network access and display permissions aligned. See PRICE_EVIDENCE.md.
-const approvedSources = <QuoteSource>{QuoteSource.daleelak};
+const approvedSources = <QuoteSource>{QuoteSource.daleelak, QuoteSource.qintar};
 const maxSkew = Duration(minutes: 5);
 const maxAge = Duration(hours: 2);
 

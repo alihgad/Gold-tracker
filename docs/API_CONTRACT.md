@@ -16,7 +16,7 @@ Expected 682268 and 689000 piastres. Display a visible clickable [Daleelak](http
 
 ## Qintar
 
-[Developer page](https://qintar.app/en/ai/). Require success true. Map data.gold.K24, K21, K18 to grams in EGP. Use data.lastUpdated. Ignore source UUID, silver and change fields. Candidate mapping buy to dealer buy, sell to dealer sell. Confirm directly against provider direction documentation before enabling. Credit [Qintar (قنطار)](https://qintar.app) and show last update. Numeric quota and permission for intended distribution volume still need confirmation. Keep disabled pending gate.
+[Developer page](https://qintar.app/en/ai/) and [price methodology](https://qintar.app/en/how-prices-work.html). Require success true. Map data.gold.K24, K21, K18 to grams in EGP. Use data.lastUpdated. Ignore source UUID, silver and change fields. Direction is verified: buy is what the goldsmith pays the customer; sell is what the customer pays the goldsmith. Credit [Qintar (قنطار)](https://qintar.app) and show last update. Use a one-hour successful-request cooldown; honor Retry-After and wait at least 15 minutes after failures because no numeric quota is published.
 
 ```json
 {"success":true,"data":{"gold":{"K24":{"buy":6789.52,"sell":6812.52},"K21":{"buy":5941.25,"sell":5961.25},"K18":{"buy":5074,"sell":5091}},"lastUpdated":"2026-12-12T14:00:30.264Z"}}

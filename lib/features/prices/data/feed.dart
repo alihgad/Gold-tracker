@@ -190,9 +190,11 @@ class RefreshCycle {
         _tags.remove(source);
         if (reply.etag != null) _tags[source] = reply.etag!;
         _failures.remove(source);
+        final providerDelay = reply.cooldown?.inMilliseconds ?? 0;
+        final minSuccessDelay = _minimumDelayMs(source, success: true);
         _next[source] =
             clock() +
-            (reply.cooldown?.inMilliseconds ?? 0).clamp(300000, 1 << 52);
+            (providerDelay > minSuccessDelay ? providerDelay : minSuccessDelay);
         if (q != null &&
             q.complete &&
             q.freshness(clock()) == Freshness.fresh) {
@@ -217,9 +219,22 @@ class RefreshCycle {
         _failures[source] = (count + 1).clamp(0, 4);
         final backoff = const [1, 2, 4, 8, 15][count] * 60000;
         final server = error is QuotaExceeded ? error.delay.inMilliseconds : 0;
-        _next[source] = clock() + (server > backoff ? server : backoff);
+        final retryDelay = server > backoff ? server : backoff;
+        final minFailureDelay = _minimumDelayMs(source, success: false);
+        _next[source] =
+            clock() +
+            (retryDelay > minFailureDelay ? retryDelay : minFailureDelay);
       }
     }
     return failure;
   }
+
+  int _minimumDelayMs(QuoteSource source, {required bool success}) =>
+      switch (source) {
+        QuoteSource.daleelak => const Duration(minutes: 5).inMilliseconds,
+        QuoteSource.qintar =>
+          success
+              ? const Duration(hours: 1).inMilliseconds
+              : const Duration(minutes: 15).inMilliseconds,
+      };
 }
