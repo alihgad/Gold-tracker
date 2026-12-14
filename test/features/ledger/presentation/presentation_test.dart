@@ -111,7 +111,7 @@ void main() {
         router.dispose();
         container.dispose();
         await database.close();
-        await File(path).delete();
+        if (await File(path).exists()) await File(path).delete();
       });
       await tester.tap(find.byKey(const ValueKey('real-new-trade')));
       await _pumpUntil(tester, find.byKey(const ValueKey('save-trade')));
@@ -126,8 +126,11 @@ void main() {
         find.byKey(const ValueKey('trade-amount')),
         '32500',
       );
-      await tester.tap(find.byKey(const ValueKey('save-trade')));
-      await tester.tap(find.byKey(const ValueKey('save-trade')));
+      final save = find.byKey(const ValueKey('save-trade'));
+      await tester.ensureVisible(save);
+      await tester.pump();
+      await tester.tap(save);
+      await tester.tap(save);
       await _pumpUntil(tester, find.byKey(const ValueKey('real-new-trade')));
       final rows = await (await database.open()).query('transactions');
       expect(rows, hasLength(1));
@@ -161,9 +164,11 @@ void main() {
         )),
         expectedRevision: 0,
       );
+      final initial = await TradeRepository(database, nowMs: () => 6000).load();
       final container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWithValue(database),
+          ledgerProvider.overrideWithBuild((ref, _) async => initial),
           preferencesProvider.overrideWithBuild(
             (ref, _) async => const PreferencesSnapshot(
               locale: Locale('en'),
@@ -177,6 +182,8 @@ void main() {
         ],
       );
       final router = _tradeRouter();
+      await container.read(ledgerProvider.future);
+      await container.read(preferencesProvider.future);
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
@@ -198,7 +205,10 @@ void main() {
       await tester.tap(find.byTooltip('Edit'));
       await _pumpUntil(tester, find.byKey(const ValueKey('save-trade')));
       await tester.tap(find.byKey(const ValueKey('karat-21')));
-      await tester.tap(find.byKey(const ValueKey('save-trade')));
+      final save = find.byKey(const ValueKey('save-trade'));
+      await tester.ensureVisible(save);
+      await tester.pump();
+      await tester.tap(save);
       await _pumpUntil(tester, find.byTooltip('Edit'));
       final row = (await (await database.open()).query('transactions')).single;
       expect(row['id'], 1);
@@ -359,6 +369,13 @@ Future<(ProviderContainer, GoldDatabase, String, GoRouter)> _realApp(
   final container = ProviderContainer(
     overrides: [
       databaseProvider.overrideWithValue(database),
+      ledgerProvider.overrideWithBuild(
+        (ref, _) async => (
+          revision: 0,
+          records: <TradeRecord>[],
+          positions: <int, Position>{},
+        ),
+      ),
       preferencesProvider.overrideWithBuild(
         (ref, _) async => const PreferencesSnapshot(
           locale: Locale('en'),
@@ -371,6 +388,7 @@ Future<(ProviderContainer, GoldDatabase, String, GoRouter)> _realApp(
       clockProvider.overrideWithValue(() => 5000),
     ],
   );
+  await container.read(preferencesProvider.future);
   final router = _tradeRouter();
   await tester.pumpWidget(
     UncontrolledProviderScope(container: container, child: _routerApp(router)),

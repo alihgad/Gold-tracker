@@ -192,9 +192,11 @@ class RefreshCycle {
         _failures.remove(source);
         final providerDelay = reply.cooldown?.inMilliseconds ?? 0;
         final minSuccessDelay = _minimumDelayMs(source, success: true);
+        final successDelay = providerDelay > minSuccessDelay
+            ? providerDelay
+            : minSuccessDelay;
         _next[source] =
-            clock() +
-            (providerDelay > minSuccessDelay ? providerDelay : minSuccessDelay);
+            clock() + (successDelay > 1 << 52 ? 1 << 52 : successDelay);
         if (q != null &&
             q.complete &&
             q.freshness(clock()) == Freshness.fresh) {
@@ -219,7 +221,8 @@ class RefreshCycle {
         _failures[source] = (count + 1).clamp(0, 4);
         final backoff = const [1, 2, 4, 8, 15][count] * 60000;
         final server = error is QuotaExceeded ? error.delay.inMilliseconds : 0;
-        final retryDelay = server > backoff ? server : backoff;
+        final requestedRetry = server > backoff ? server : backoff;
+        final retryDelay = requestedRetry > 1 << 52 ? 1 << 52 : requestedRetry;
         final minFailureDelay = _minimumDelayMs(source, success: false);
         _next[source] =
             clock() +
@@ -231,7 +234,10 @@ class RefreshCycle {
 
   int _minimumDelayMs(QuoteSource source, {required bool success}) =>
       switch (source) {
-        QuoteSource.daleelak => const Duration(minutes: 5).inMilliseconds,
+        QuoteSource.daleelak =>
+          success
+              ? const Duration(minutes: 5).inMilliseconds
+              : Duration.zero.inMilliseconds,
         QuoteSource.qintar =>
           success
               ? const Duration(hours: 1).inMilliseconds

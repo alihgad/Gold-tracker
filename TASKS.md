@@ -64,8 +64,8 @@ Read [API_CONTRACT](docs/API_CONTRACT.md) and [test plan](docs/TEST_PLAN.md).
 
 - [x] T32 Recheck provider gates and record evidence separately for each; retain disabled status until rights and direction gates pass.
 - [x] T33 Create normalized contract and test-only samples.
-- [ ] T34 Implement validated dealer selection for eligible primary.
-- [ ] T35 Implement fallback only after its gate passes.
+- [x] T34 Implement validated dealer selection for eligible primary.
+- [x] T35 Implement fallback only after its gate passes.
 - [x] T36 Persist coherent batches and test offline selection.
 - [x] T37 Implement coalescing, cooldown, retry and lifecycle handling.
 - [ ] T38 Build Prices with attribution and wire valuations.

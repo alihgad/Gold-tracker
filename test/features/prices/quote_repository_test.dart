@@ -9,27 +9,24 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 void main() {
   sqfliteFfiInit();
 
-  test(
-    'unapproved Qintar cannot select or store and leaves cache untouched',
-    () async {
-      final dir = await Directory.systemTemp.createTemp('gold-quotes-');
-      final db = GoldDatabase(
-        factory: databaseFactoryFfi,
-        path: '${dir.path}/quotes.db',
-      );
-      try {
-        final repo = QuoteRepository(db);
-        final set = _set(1_800_000_000_000, source: QuoteSource.qintar);
-        expect(await repo.select(set.fetchedAtMs), isNull);
-        expect(await repo.store(set, active: () => true), isFalse);
-        final native = await db.open();
-        expect(await native.query('quote_sets'), isEmpty);
-      } finally {
-        await db.close();
-        await dir.delete(recursive: true);
-      }
-    },
-  );
+  test('empty provider allow-list neither selects nor stores and leaves cache untouched', () async {
+    final dir = await Directory.systemTemp.createTemp('gold-quotes-');
+    final db = GoldDatabase(
+      factory: databaseFactoryFfi,
+      path: '${dir.path}/quotes.db',
+    );
+    try {
+      final repo = QuoteRepository(db, allowed: const {});
+      final set = _set(1_800_000_000_000);
+      expect(await repo.select(set.fetchedAtMs), isNull);
+      expect(await repo.store(set, active: () => true), isFalse);
+      final native = await db.open();
+      expect(await native.query('quote_sets'), isEmpty);
+    } finally {
+      await db.close();
+      await dir.delete(recursive: true);
+    }
+  });
 
   test('approved repository writes a coherent batch and snapshot in one transaction', () async {
     final dir = await Directory.systemTemp.createTemp('gold-quotes-');
