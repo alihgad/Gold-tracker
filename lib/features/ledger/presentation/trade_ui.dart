@@ -75,43 +75,69 @@ class EntryActions extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: 12,
-          runSpacing: 8,
+        Row(
           children: [
-            FilledButton.icon(
-              key: const ValueKey('new-buy'),
-              onPressed: () => context.push('/trade/new'),
-              icon: const Icon(Icons.add),
-              label: Text(t.buy),
+            Expanded(
+              child: FilledButton.icon(
+                key: const ValueKey('new-buy'),
+                onPressed: () => context.push('/trade/new'),
+                icon: const Icon(Icons.add),
+                label: Text(t.buy),
+              ),
             ),
-            OutlinedButton.icon(
-              key: const ValueKey('new-sell'),
-              onPressed: hasPurchases
-                  ? () => context.push('/trade/new?kind=sell')
-                  : null,
-              icon: const Icon(Icons.remove),
-              label: Text(t.sell),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton.icon(
+                key: const ValueKey('new-sell'),
+                onPressed: hasPurchases
+                    ? () => context.push('/trade/new?kind=sell')
+                    : null,
+                icon: const Icon(Icons.trending_down),
+                label: Text(t.sell),
+              ),
             ),
           ],
         ),
-        if (!hasPurchases)
-          Text(t.firstBuy, style: Theme.of(context).textTheme.bodySmall),
+        if (!hasPurchases) ...[
+          const SizedBox(height: 8),
+          Text(
+            t.firstBuy,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ],
     );
   }
 }
 
+/// One labelled value. Rows align label and amount on a single line so a
+/// summary can be scanned top-to-bottom; [emphasis] keeps the stacked
+/// label-above-large-value form reserved for the headline figure.
 class Metric extends StatelessWidget {
-  const Metric(this.label, this.amount, {super.key, this.emphasis = false});
+  const Metric(
+    this.label,
+    this.amount, {
+    super.key,
+    this.emphasis = false,
+    this.valueColor,
+  });
   final String label, amount;
   final bool emphasis;
+  final Color? valueColor;
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Column(
+    final valueStyle =
+        (emphasis ? theme.textTheme.headlineSmall : theme.textTheme.bodyLarge)
+            ?.copyWith(
+              fontWeight: FontWeight.w600,
+              color: valueColor,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            );
+    if (emphasis) {
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
@@ -120,17 +146,27 @@ class Metric extends StatelessWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          AmountText(
-            amount,
-            style:
-                (emphasis
-                        ? theme.textTheme.headlineSmall
-                        : theme.textTheme.titleMedium)
-                    ?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+          const SizedBox(height: 4),
+          AmountText(amount, style: valueStyle),
+        ],
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
           ),
+          const SizedBox(width: 16),
+          Flexible(child: AmountText(amount, style: valueStyle)),
         ],
       ),
     );
@@ -143,15 +179,7 @@ class InfoCard extends StatelessWidget {
   final bool tinted;
   @override
   Widget build(BuildContext context) => Card(
-    margin: EdgeInsets.zero,
-    color: tinted
-        ? Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.55)
-        : null,
-    elevation: 0,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-      side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-    ),
+    color: tinted ? Theme.of(context).colorScheme.primaryContainer : null,
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(

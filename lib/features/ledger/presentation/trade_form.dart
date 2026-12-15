@@ -303,6 +303,35 @@ class _EditorState extends ConsumerState<_Editor> {
 
     final title = t.kindLabel(_kind);
     final sale = _kind == Kind.sell;
+    // Save lives outside the scrollable form: the preview card appears above
+    // it as amounts are typed, which would otherwise push Save off-screen
+    // (and unmount it from the viewport cache) on short screens.
+    final saveButton = FilledButton(
+      key: const ValueKey('save-trade'),
+      onPressed: _submitting
+          ? null
+          : () {
+              if (errors.isNotEmpty) {
+                setState(() => _submitted = true);
+                for (final field in [
+                  _weightFocus,
+                  _amountFocus,
+                  _dateFocus,
+                  _noteFocus,
+                ]) {
+                  if (errors.containsKey(field)) {
+                    field.requestFocus();
+                    break;
+                  }
+                }
+                return;
+              }
+              if (proposal != null) {
+                _save(proposal, ledger.revision, t);
+              }
+            },
+      child: Text(_submitting ? t.loading : t.save),
+    );
     return PopScope(
       canPop: !_dirty && !_submitting,
       onPopInvokedWithResult: (popped, result) {
@@ -310,6 +339,19 @@ class _EditorState extends ConsumerState<_Editor> {
       },
       child: Scaffold(
         appBar: AppBar(title: Text(id == null ? title : t.edit)),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: Row(
+              children: [
+                Expanded(child: saveButton),
+                const SizedBox(width: 12),
+                TextButton(onPressed: () => _cancel(t), child: Text(t.cancel)),
+              ],
+            ),
+          ),
+        ),
         body: SafeArea(
           child: AbsorbPointer(
             absorbing: _submitting,
@@ -437,37 +479,6 @@ class _EditorState extends ConsumerState<_Editor> {
                         ],
                       ),
                     if (_failure != null) _error(_failure!),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      key: const ValueKey('save-trade'),
-                      onPressed: _submitting
-                          ? null
-                          : () {
-                              if (errors.isNotEmpty) {
-                                setState(() => _submitted = true);
-                                for (final field in [
-                                  _weightFocus,
-                                  _amountFocus,
-                                  _dateFocus,
-                                  _noteFocus,
-                                ]) {
-                                  if (errors.containsKey(field)) {
-                                    field.requestFocus();
-                                    break;
-                                  }
-                                }
-                                return;
-                              }
-                              if (proposal != null) {
-                                _save(proposal, ledger.revision, t);
-                              }
-                            },
-                      child: Text(_submitting ? t.loading : t.save),
-                    ),
-                    TextButton(
-                      onPressed: () => _cancel(t),
-                      child: Text(t.cancel),
-                    ),
                   ],
                 ),
               ),

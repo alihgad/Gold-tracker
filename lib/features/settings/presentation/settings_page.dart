@@ -39,6 +39,7 @@ class SettingsPage extends ConsumerWidget {
                       subtitle: preferences.profileName == null
                           ? null
                           : Text(preferences.profileName!),
+                      trailing: const Icon(Icons.chevron_right),
                       onTap: () => context.push('/profile'),
                     ),
                     SwitchListTile.adaptive(
@@ -138,6 +139,7 @@ class SettingsPage extends ConsumerWidget {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: const Icon(Icons.folder_outlined),
+                      trailing: const Icon(Icons.chevron_right),
                       title: Text(text.backup),
                       onTap: () => context.push('/backup'),
                     ),

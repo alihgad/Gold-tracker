@@ -12,7 +12,6 @@ import '../../prices/data/quote_repository.dart';
 import '../../prices/domain/quote_set.dart';
 import '../../settings/application/preferences.dart';
 import '../../../l10n/app_localizations.dart';
-import '../../../shared/amount_text.dart';
 import '../domain/timeline.dart';
 
 const _dayMs = Duration.millisecondsPerDay;
@@ -59,77 +58,88 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
         : inRange(points, now, _rangeDays);
 
     return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 840),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
             children: [
-              _rangeChip(l.week, 7),
-              _rangeChip(l.month, 30),
-              _rangeChip(l.all, null),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _rangeChip(l.week, 7),
+                  _rangeChip(l.month, 30),
+                  _rangeChip(l.all, null),
+                ],
+              ),
+              const SizedBox(height: 16),
+              if (state.isLoading && points == null)
+                Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: CircularProgressIndicator(semanticsLabel: l.loading),
+                  ),
+                )
+              else if (state.hasError && points == null)
+                _Failure(
+                  onRetry: () => ref.invalidate(analyticsPointsProvider),
+                  label: l,
+                )
+              else if (points == null || points.isEmpty)
+                Text(l.noHistory, key: const ValueKey('analytics-no-history'))
+              else if (visible.isEmpty)
+                Text(l.noRange, key: const ValueKey('analytics-no-range'))
+              else ...[
+                if (hidden)
+                  _RevealBalances(
+                    onReveal: () {
+                      _reveal(l);
+                    },
+                    label: l,
+                  ),
+                _ChartCard(
+                  title: l.value,
+                  label: l.value,
+                  color: Theme.of(context).colorScheme.primary,
+                  points: visible,
+                  value: (point) => point.amount,
+                  hidden: hidden,
+                  rangeDays: _rangeDays,
+                  labelForX: (x) => DateFormat.MMMd(l.localeName).format(
+                    DateTime.fromMillisecondsSinceEpoch(
+                      _axisInstant(visible, x),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _GainCard(
+                  points: visible,
+                  hidden: hidden,
+                  rangeDays: _rangeDays,
+                  label: l,
+                ),
+                if (state.hasError) ...[
+                  const SizedBox(height: 12),
+                  Text(l.failed),
+                  TextButton(
+                    onPressed: () => ref.invalidate(analyticsPointsProvider),
+                    child: Text(l.retry),
+                  ),
+                ],
+                const SizedBox(height: 24),
+                Text(
+                  l.chartList,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 8),
+                for (final point in visible.reversed)
+                  _PointTile(point: point, label: l),
+              ],
             ],
           ),
-          const SizedBox(height: 16),
-          if (state.isLoading && points == null)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: CircularProgressIndicator(semanticsLabel: l.loading),
-              ),
-            )
-          else if (state.hasError && points == null)
-            _Failure(
-              onRetry: () => ref.invalidate(analyticsPointsProvider),
-              label: l,
-            )
-          else if (points == null || points.isEmpty)
-            Text(l.noHistory, key: const ValueKey('analytics-no-history'))
-          else if (visible.isEmpty)
-            Text(l.noRange, key: const ValueKey('analytics-no-range'))
-          else ...[
-            if (hidden)
-              _RevealBalances(
-                onReveal: () {
-                  _reveal(l);
-                },
-                label: l,
-              ),
-            _ChartCard(
-              title: l.value,
-              label: l.value,
-              color: Theme.of(context).colorScheme.primary,
-              points: visible,
-              value: (point) => point.amount,
-              hidden: hidden,
-              rangeDays: _rangeDays,
-              labelForX: (x) => DateFormat.MMMd(l.localeName).format(
-                DateTime.fromMillisecondsSinceEpoch(_axisInstant(visible, x)),
-              ),
-            ),
-            const SizedBox(height: 16),
-            _GainCard(
-              points: visible,
-              hidden: hidden,
-              rangeDays: _rangeDays,
-              label: l,
-            ),
-            if (state.hasError) ...[
-              const SizedBox(height: 12),
-              Text(l.failed),
-              TextButton(
-                onPressed: () => ref.invalidate(analyticsPointsProvider),
-                child: Text(l.retry),
-              ),
-            ],
-            const SizedBox(height: 24),
-            Text(l.chartList, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 8),
-            for (final point in visible.reversed)
-              _PointTile(point: point, label: l),
-          ],
-        ],
+        ),
       ),
     );
   }
@@ -493,52 +503,41 @@ class _PointTile extends StatelessWidget {
   final AppLocalizations label;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 8),
-    child: Padding(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label.instant(point.at),
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 6),
-          _amountRow(
-            context,
-            label.value,
-            point.amount == null ? null : label.money(point.amount),
-          ),
-          _amountRow(
-            context,
-            label.realized,
-            label.money(point.realized, signed: true),
-          ),
-          _amountRow(
-            context,
-            label.unrealized,
-            point.unrealized == null
-                ? null
-                : label.money(point.unrealized, signed: true),
-          ),
-          Text(_freshnessText(label, point.status)),
-        ],
-      ),
-    ),
-  );
-
-  Widget _amountRow(BuildContext context, String title, String? value) =>
-      Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: InfoCard(
+      children: [
+        Row(
           children: [
-            Text(title, style: Theme.of(context).textTheme.labelMedium),
-            AmountText(value ?? label.unavailable, width: 128),
+            Expanded(
+              child: Text(
+                label.instant(point.at),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+            ),
+            Text(
+              _freshnessText(label, point.status),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
-      );
+        const SizedBox(height: 4),
+        Metric(
+          label.value,
+          point.amount == null ? label.unavailable : label.money(point.amount),
+        ),
+        Metric(label.realized, label.money(point.realized, signed: true)),
+        Metric(
+          label.unrealized,
+          point.unrealized == null
+              ? label.unavailable
+              : label.money(point.unrealized, signed: true),
+        ),
+      ],
+    ),
+  );
 }
 
 String _freshnessText(AppLocalizations label, Freshness status) =>

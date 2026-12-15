@@ -38,45 +38,102 @@ class PricesPage extends ConsumerWidget {
       appBar: AppBar(title: Text(l.prices)),
       body: RefreshIndicator(
         onRefresh: () => ref.read(quotesProvider.notifier).refresh(),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            Text(l.indicative),
-            Text(l.priceUnit),
-            const SizedBox(height: 12),
-            if (quoteState.isLoading && set == null)
-              const Center(child: CircularProgressIndicator())
-            else if (set == null)
-              Text(l.unavailable, key: const ValueKey('quotes-unavailable'))
-            else ...[
-              Text('${l.source}: ${set.source.name}'),
-              Text(_status(l, set.freshness(now))),
-              for (final karat in [24, 21, 18])
-                _PriceRow(karat: karat, quote: set.prices[karat], labels: l),
-              Text(
-                set.observedAtMs == null
-                    ? l.unknown
-                    : '${l.updated}: ${l.instant(set.observedAtMs!)}',
-              ),
-              Text('${l.fetched}: ${l.instant(set.fetchedAtMs)}'),
-            ],
-            if (quoteState.hasError || failure != null)
-              Text(switch (failure) {
-                QuoteFailure.rateLimit => l.rateLimit,
-                QuoteFailure.timeout => l.timeout,
-                QuoteFailure.storage => l.storageFailed,
-                QuoteFailure.invalid => l.failed,
-                _ => l.offline,
-              }),
-            const QuoteCredit(),
-            TextButton.icon(
-              onPressed: quoteState.isLoading
-                  ? null
-                  : () => ref.read(quotesProvider.notifier).refresh(),
-              icon: const Icon(Icons.refresh),
-              label: Text(l.refresh),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 840),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                Text(
+                  l.indicative,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  l.priceUnit,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                if (quoteState.isLoading && set == null)
+                  const Center(child: CircularProgressIndicator())
+                else if (set == null)
+                  InfoCard(
+                    children: [
+                      Text(
+                        l.unavailable,
+                        key: const ValueKey('quotes-unavailable'),
+                      ),
+                    ],
+                  )
+                else ...[
+                  InfoCard(
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${l.source}: ${set.source.name}',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                          Text(_status(l, set.freshness(now))),
+                        ],
+                      ),
+                      const Divider(height: 24),
+                      for (final (index, karat) in [24, 21, 18].indexed) ...[
+                        if (index > 0) const Divider(height: 24),
+                        _PriceRow(
+                          karat: karat,
+                          quote: set.prices[karat],
+                          labels: l,
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    set.observedAtMs == null
+                        ? l.unknown
+                        : '${l.updated}: ${l.instant(set.observedAtMs!)}',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    '${l.fetched}: ${l.instant(set.fetchedAtMs)}',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+                if (quoteState.hasError || failure != null) ...[
+                  const SizedBox(height: 12),
+                  Text(switch (failure) {
+                    QuoteFailure.rateLimit => l.rateLimit,
+                    QuoteFailure.timeout => l.timeout,
+                    QuoteFailure.storage => l.storageFailed,
+                    QuoteFailure.invalid => l.failed,
+                    _ => l.offline,
+                  }),
+                ],
+                const SizedBox(height: 8),
+                const QuoteCredit(),
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(
+                    onPressed: quoteState.isLoading
+                        ? null
+                        : () => ref.read(quotesProvider.notifier).refresh(),
+                    icon: const Icon(Icons.refresh),
+                    label: Text(l.refresh),
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -102,26 +159,41 @@ class _PriceRow extends StatelessWidget {
   final AppLocalizations labels;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            labels.karatLabel(karat),
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          if (quote?.quotedAtMs case final ms?)
-            Text('${labels.updated}: ${labels.instant(ms)}'),
-          if (quote?.dealer != null) Text('${labels.dealer}: ${quote!.dealer}'),
-          const SizedBox(height: 8),
-          Text('${labels.dealerBuy}: ${_value(quote?.buy)}'),
-          Text('${labels.dealerSell}: ${_value(quote?.sell)}'),
-        ],
-      ),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final meta = [
+      if (quote?.dealer != null) '${labels.dealer}: ${quote!.dealer}',
+      if (quote?.quotedAtMs case final ms?)
+        '${labels.updated}: ${labels.instant(ms)}',
+    ].join('  ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                labels.karatLabel(karat),
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+            if (meta.isNotEmpty)
+              Flexible(
+                child: Text(
+                  meta,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Metric(labels.dealerBuy, _value(quote?.buy)),
+        Metric(labels.dealerSell, _value(quote?.sell)),
+      ],
+    );
+  }
 
   String _value(int? amount) =>
       amount == null ? labels.unavailable : labels.money(amount);
