@@ -22,28 +22,44 @@ final class _BackupPageState extends ConsumerState<BackupPage> {
     final text = AppLocalizations.of(context)!;
     return Scaffold(
       appBar: AppBar(title: Text(text.backup)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(text.loss),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            onPressed: busy ? null : _export,
-            icon: const Icon(Icons.lock_outline),
-            label: Text(text.exportFile),
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.warning_amber_outlined,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(text.loss)),
+                ],
+              ),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: busy ? null : _export,
+                icon: const Icon(Icons.lock_outline),
+                label: Text(text.exportFile),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: busy ? null : _restore,
+                icon: const Icon(Icons.restore),
+                label: Text(text.restore),
+              ),
+              if (busy)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+            ],
           ),
-          const SizedBox(height: 12),
-          OutlinedButton.icon(
-            onPressed: busy ? null : _restore,
-            icon: const Icon(Icons.restore),
-            label: Text(text.restore),
-          ),
-          if (busy)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator()),
-            ),
-        ],
+        ),
       ),
     );
   }

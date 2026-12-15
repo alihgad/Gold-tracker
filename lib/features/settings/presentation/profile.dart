@@ -118,8 +118,9 @@ class ProfilePhotoField extends ConsumerWidget {
                   ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 12),
         Wrap(
+          alignment: WrapAlignment.center,
           spacing: 8,
           runSpacing: 8,
           children: [

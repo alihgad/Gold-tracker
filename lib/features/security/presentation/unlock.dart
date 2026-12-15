@@ -83,8 +83,8 @@ class _GateState extends ConsumerState<PrivacyGate>
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.lock_outline, size: 48),
-                          const SizedBox(height: 16),
+                          const Icon(Icons.lock_outline, size: 52),
+                          const SizedBox(height: 20),
                           if (status.hasError) ...[
                             Text(t.lockFailed),
                             TextButton(
@@ -97,8 +97,16 @@ class _GateState extends ConsumerState<PrivacyGate>
                           ] else if (policy == null || policy.busy)
                             CircularProgressIndicator(semanticsLabel: t.loading)
                           else ...[
-                            Text(t.authenticate),
-                            if (policy.failed) Text(t.enroll),
+                            Text(
+                              t.authenticate,
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                            if (policy.failed) ...[
+                              const SizedBox(height: 8),
+                              Text(t.enroll, textAlign: TextAlign.center),
+                            ],
+                            const SizedBox(height: 20),
                             FilledButton(
                               onPressed: () => ref
                                   .read(lockProvider.notifier)

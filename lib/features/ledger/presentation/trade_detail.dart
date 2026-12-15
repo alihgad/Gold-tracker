@@ -105,25 +105,54 @@ class TransactionDetailPage extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            InfoCard(
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 840),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
               children: [
-                Metric(t.details, t.kindLabel(trade.kind)),
-                Metric(t.karat, t.karatLabel(trade.karat)),
-                Metric(t.weight, t.mass(trade.mg)),
-                Metric(t.modeLabel(trade.mode), t.money(trade.input)),
-                Metric(t.total, t.money(effect.total), emphasis: true),
-                Metric(t.dateTime, t.instant(trade.timeMs)),
-                if (trade.kind == Kind.sell) ...[
-                  Metric(t.allocation, t.money(effect.allocatedCost)),
-                  Metric(t.realized, t.money(effect.saleDelta, signed: true)),
-                ],
-                if (record.note != null) Metric(t.note, record.note!),
+                InfoCard(
+                  tinted: true,
+                  children: [
+                    Text(
+                      '${t.kindLabel(trade.kind)} ${t.karatLabel(trade.karat)}',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    Text(
+                      t.instant(trade.timeMs),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Metric(t.total, t.money(effect.total), emphasis: true),
+                    const Divider(height: 24),
+                    Metric(t.weight, t.mass(trade.mg)),
+                    Metric(t.modeLabel(trade.mode), t.money(trade.input)),
+                    if (trade.kind == Kind.sell) ...[
+                      Metric(t.allocation, t.money(effect.allocatedCost)),
+                      Metric(
+                        t.realized,
+                        t.money(effect.saleDelta, signed: true),
+                      ),
+                    ],
+                    if (record.note != null) ...[
+                      const Divider(height: 24),
+                      Text(
+                        t.note,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(record.note!),
+                    ],
+                  ],
+                ),
               ],
             ),
-          ],
+          ),
         ),
       ),
     );

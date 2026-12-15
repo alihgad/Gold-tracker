@@ -224,6 +224,12 @@ class _EditorState extends ConsumerState<_Editor> {
       return;
     }
     if (!mounted) return;
+    // Clear submitting/dirty first, otherwise the PopScope below vetoes
+    // the pop and the user stays on the form after a successful save.
+    setState(() {
+      _submitting = false;
+      _dirty = false;
+    });
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(t.saved)));
     leaveTrade(context);
@@ -339,16 +345,29 @@ class _EditorState extends ConsumerState<_Editor> {
       },
       child: Scaffold(
         appBar: AppBar(title: Text(id == null ? title : t.edit)),
-        bottomNavigationBar: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: Row(
-              children: [
-                Expanded(child: saveButton),
-                const SizedBox(width: 12),
-                TextButton(onPressed: () => _cancel(t), child: Text(t.cancel)),
-              ],
+        bottomNavigationBar: DecoratedBox(
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surface,
+            border: Border(
+              top: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Row(
+                children: [
+                  Expanded(child: saveButton),
+                  const SizedBox(width: 12),
+                  TextButton(
+                    onPressed: () => _cancel(t),
+                    child: Text(t.cancel),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
