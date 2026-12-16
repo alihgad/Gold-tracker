@@ -67,13 +67,19 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
+              InfoCard(
                 children: [
-                  _rangeChip(l.week, 7),
-                  _rangeChip(l.month, 30),
-                  _rangeChip(l.all, null),
+                  SegmentedButton<int?>(
+                    segments: [
+                      ButtonSegment(value: 7, label: Text(l.week)),
+                      ButtonSegment(value: 30, label: Text(l.month)),
+                      ButtonSegment(value: null, label: Text(l.all)),
+                    ],
+                    selected: {_rangeDays},
+                    showSelectedIcon: false,
+                    onSelectionChanged: (selection) =>
+                        setState(() => _rangeDays = selection.first),
+                  ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -90,9 +96,17 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
                   label: l,
                 )
               else if (points == null || points.isEmpty)
-                Text(l.noHistory, key: const ValueKey('analytics-no-history'))
+                EmptyState(
+                  icon: LucideIcons.chartLine,
+                  message: l.noHistory,
+                  textKey: const ValueKey('analytics-no-history'),
+                )
               else if (visible.isEmpty)
-                Text(l.noRange, key: const ValueKey('analytics-no-range'))
+                EmptyState(
+                  icon: LucideIcons.calendarRange,
+                  message: l.noRange,
+                  textKey: const ValueKey('analytics-no-range'),
+                )
               else ...[
                 if (hidden)
                   _RevealBalances(
@@ -102,6 +116,7 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
                     label: l,
                   ),
                 _ChartCard(
+                  labels: l,
                   title: l.value,
                   label: l.value,
                   color: Theme.of(context).colorScheme.primary,
@@ -136,8 +151,12 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 8),
-                for (final point in visible.reversed)
-                  _PointTile(point: point, label: l),
+                for (final (index, point) in visible.reversed.indexed)
+                  _PointTile(
+                    point: point,
+                    label: l,
+                    delay: Duration(milliseconds: 60 * (index % 5)),
+                  ),
               ],
             ],
           ),
@@ -145,12 +164,6 @@ class _AnalyticsPageState extends ConsumerState<AnalyticsPage> {
       ),
     );
   }
-
-  Widget _rangeChip(String title, int? days) => ChoiceChip(
-    label: Text(title),
-    selected: _rangeDays == days,
-    onSelected: (_) => setState(() => _rangeDays = days),
-  );
 
   Future<void> _reveal(AppLocalizations l) async {
     try {
@@ -169,6 +182,7 @@ int _axisInstant(List<Point> points, double dayOffset) =>
 
 class _ChartCard extends StatelessWidget {
   const _ChartCard({
+    required this.labels,
     required this.title,
     required this.label,
     required this.color,
@@ -179,6 +193,7 @@ class _ChartCard extends StatelessWidget {
     required this.labelForX,
   });
 
+  final AppLocalizations labels;
   final String title;
   final String label;
   final Color color;
@@ -190,6 +205,7 @@ class _ChartCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InfoCard(
+    delay: const Duration(milliseconds: 70),
     children: [
       Text(title, style: Theme.of(context).textTheme.titleLarge),
       const SizedBox(height: 12),
@@ -207,6 +223,7 @@ class _ChartCard extends StatelessWidget {
               primaryColor: color,
               labelForX: labelForX,
               rangeDays: rangeDays,
+              labels: labels,
             ),
           ),
         ),
@@ -232,6 +249,7 @@ class _GainCard extends StatelessWidget {
     final realizedColor = theme.colorScheme.primary;
     final unrealizedColor = theme.colorScheme.tertiary;
     return InfoCard(
+      delay: const Duration(milliseconds: 140),
       children: [
         Text(label.combined, style: theme.textTheme.titleLarge),
         const SizedBox(height: 12),
@@ -301,6 +319,7 @@ Widget _lineChart({
   required Color primaryColor,
   required String Function(double) labelForX,
   required int? rangeDays,
+  required AppLocalizations labels,
 }) {
   final origin = points.first.at;
   final spans = _spanDays(points, rangeDays);
@@ -330,7 +349,7 @@ Widget _lineChart({
   final bounds = _bounds(values);
   final bars = <LineChartBarData>[
     if (fresh.any((spot) => spot != FlSpot.nullSpot))
-      _bar(fresh, primaryColor, width: 3, showDots: false),
+      _bar(fresh, primaryColor, width: 3, showDots: false, area: true),
     if (marked.any((spot) => spot != FlSpot.nullSpot))
       _bar(
         marked,
@@ -345,7 +364,18 @@ Widget _lineChart({
       maxX: spans,
       minY: bounds.$1,
       maxY: bounds.$2,
-      lineTouchData: const LineTouchData(enabled: false),
+      lineTouchData: LineTouchData(
+        touchTooltipData: LineTouchTooltipData(
+          getTooltipItems: (spots) => [
+            for (final spot in spots)
+              if (spot.y.isFinite)
+                LineTooltipItem(
+                  '${labelForX(spot.x)}: ${labels.money(spot.y.round())}',
+                  const TextStyle(fontSize: 12),
+                ),
+          ],
+        ),
+      ),
       gridData: FlGridData(
         getDrawingHorizontalLine: (value) => FlLine(
           color: value == 0 ? Colors.grey : Colors.grey.withValues(alpha: .2),
@@ -397,9 +427,9 @@ Widget _gainChart({
   }
   final bounds = _bounds(allValues, includeZero: true);
   final bars = <LineChartBarData>[
-    _bar(realized, realizedColor, width: 3, showDots: false),
+    _bar(realized, realizedColor, width: 3, showDots: false, area: true),
     if (unrealized.any((spot) => spot != FlSpot.nullSpot))
-      _bar(unrealized, unrealizedColor, width: 3, showDots: false),
+      _bar(unrealized, unrealizedColor, width: 3, showDots: false, area: true),
     if (unrealizedMarks.any((spot) => spot != FlSpot.nullSpot))
       _bar(
         unrealizedMarks,
@@ -414,7 +444,18 @@ Widget _gainChart({
       maxX: spans,
       minY: bounds.$1,
       maxY: bounds.$2,
-      lineTouchData: const LineTouchData(enabled: false),
+      lineTouchData: LineTouchData(
+        touchTooltipData: LineTouchTooltipData(
+          getTooltipItems: (spots) => [
+            for (final spot in spots)
+              if (spot.y.isFinite)
+                LineTooltipItem(
+                  '${spot.barIndex == 1 ? label.unrealized : label.realized}: ${label.money(spot.y.round(), signed: true)}',
+                  const TextStyle(fontSize: 12),
+                ),
+          ],
+        ),
+      ),
       gridData: FlGridData(
         getDrawingHorizontalLine: (value) => FlLine(
           color: value == 0 ? Colors.grey : Colors.grey.withValues(alpha: .2),
@@ -443,11 +484,20 @@ LineChartBarData _bar(
   Color color, {
   required double width,
   required bool showDots,
+  bool area = false,
 }) => LineChartBarData(
   spots: spots,
   color: color,
   barWidth: width,
   isCurved: false,
+  belowBarData: BarAreaData(
+    show: area,
+    gradient: LinearGradient(
+      colors: [color.withValues(alpha: .22), color.withValues(alpha: 0)],
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+    ),
+  ),
   dotData: FlDotData(
     show: showDots,
     getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(
@@ -507,14 +557,20 @@ double _spanDays(List<Point> points, int? rangeDays) {
 }
 
 class _PointTile extends StatelessWidget {
-  const _PointTile({required this.point, required this.label});
+  const _PointTile({
+    required this.point,
+    required this.label,
+    this.delay = Duration.zero,
+  });
   final Point point;
   final AppLocalizations label;
+  final Duration delay;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.only(bottom: 12),
     child: InfoCard(
+      delay: delay,
       children: [
         Row(
           children: [
@@ -524,11 +580,13 @@ class _PointTile extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleSmall,
               ),
             ),
-            Text(
+            StatusPill(
               _freshnessText(label, point.status),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+              color: switch (point.status) {
+                Freshness.fresh => Theme.of(context).colorScheme.primary,
+                Freshness.stale => Theme.of(context).colorScheme.tertiary,
+                _ => Theme.of(context).colorScheme.onSurfaceVariant,
+              },
             ),
           ],
         ),

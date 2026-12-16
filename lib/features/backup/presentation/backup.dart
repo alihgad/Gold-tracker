@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/motion.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../ledger/presentation/trade_ui.dart';
 import '../../security/application/lock_controller.dart';
 import '../application/backup_controller.dart';
 import '../data/restore.dart';
@@ -30,42 +32,66 @@ final class _BackupPageState extends ConsumerState<BackupPage> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.errorContainer,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      LucideIcons.triangleAlert,
-                      color: Theme.of(context).colorScheme.onErrorContainer,
+              GoldEntrance(
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.onErrorContainer
+                          .withValues(alpha: 0.25),
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        text.loss,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.onErrorContainer,
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      IconBadge(
+                        icon: LucideIcons.triangleAlert,
+                        size: 44,
+                        iconSize: 20,
+                        background: Theme.of(context).colorScheme.surface
+                            .withValues(alpha: 0.55),
+                        color: Theme.of(context).colorScheme.onErrorContainer,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          text.loss,
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onErrorContainer,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               const SizedBox(height: 24),
-              FilledButton.icon(
-                onPressed: busy ? null : _export,
-                icon: const Icon(LucideIcons.lock),
-                label: Text(text.exportFile),
+              GoldEntrance(
+                delay: const Duration(milliseconds: 70),
+                child: SizedBox(
+                  height: 58,
+                  child: FilledButton.icon(
+                    onPressed: busy ? null : _export,
+                    icon: const Icon(LucideIcons.lock),
+                    label: Text(text.exportFile),
+                  ),
+                ),
               ),
               const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: busy ? null : _restore,
-                icon: const Icon(LucideIcons.rotateCcw),
-                label: Text(text.restore),
+              GoldEntrance(
+                delay: const Duration(milliseconds: 140),
+                child: SizedBox(
+                  height: 58,
+                  child: OutlinedButton.icon(
+                    onPressed: busy ? null : _restore,
+                    icon: const Icon(LucideIcons.rotateCcw),
+                    label: Text(text.restore),
+                  ),
+                ),
               ),
               if (busy)
                 const Padding(

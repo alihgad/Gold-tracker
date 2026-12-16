@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../app/motion.dart';
 import '../../../core/decimal.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../settings/application/preferences.dart';
@@ -31,21 +32,35 @@ class TradeFormPage extends ConsumerWidget {
           child: ledger == null
               ? const CircularProgressIndicator()
               : hidden
-              ? FilledButton.icon(
-                  icon: const Icon(LucideIcons.eye),
-                  label: Text(t.show),
-                  onPressed: () async {
-                    try {
-                      await ref
-                          .read(preferencesProvider.notifier)
-                          .setHideBalances(false);
-                    } catch (_) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(SnackBar(content: Text(t.failed)));
-                      }
-                    }
-                  },
+              ? GoldEntrance(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const IconBadge(
+                        icon: LucideIcons.eyeOff,
+                        size: 72,
+                        iconSize: 32,
+                      ),
+                      const SizedBox(height: 16),
+                      FilledButton.icon(
+                        icon: const Icon(LucideIcons.eye),
+                        label: Text(t.show),
+                        onPressed: () async {
+                          try {
+                            await ref
+                                .read(preferencesProvider.notifier)
+                                .setHideBalances(false);
+                          } catch (_) {
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(
+                                context,
+                              ).showSnackBar(SnackBar(content: Text(t.failed)));
+                            }
+                          }
+                        },
+                      ),
+                    ],
+                  ),
                 )
               : Text(t.missingRecord),
         ),
@@ -313,8 +328,14 @@ class _EditorState extends ConsumerState<_Editor> {
     // Save lives outside the scrollable form: the preview card appears above
     // it as amounts are typed, which would otherwise push Save off-screen
     // (and unmount it from the viewport cache) on short screens.
-    final saveButton = FilledButton(
+    final saveButton = FilledButton.icon(
       key: const ValueKey('save-trade'),
+      icon: GoldValueSwitch(
+        child: Icon(
+          _submitting ? LucideIcons.loaderCircle : LucideIcons.check,
+          key: ValueKey('save-icon-$_submitting'),
+        ),
+      ),
       onPressed: _submitting
           ? null
           : () {
@@ -337,7 +358,7 @@ class _EditorState extends ConsumerState<_Editor> {
                 _save(proposal, ledger.revision, t);
               }
             },
-      child: Text(_submitting ? t.loading : t.save),
+      label: Text(_submitting ? t.loading : t.save),
     );
     return PopScope(
       canPop: !_dirty && !_submitting,
@@ -388,123 +409,198 @@ class _EditorState extends ConsumerState<_Editor> {
                 child: ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final kind in Kind.values)
-                          ChoiceChip(
-                            label: Text(t.kindLabel(kind)),
-                            selected: _kind == kind,
-                            onSelected: (selected) {
-                              if (selected) _change(() => _kind = kind);
-                            },
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final k in karats)
-                          ChoiceChip(
-                            key: ValueKey('karat-$k'),
-                            label: Text(t.karatLabel(k)),
-                            selected: k == _karat,
-                            onSelected: (selected) {
-                              if (selected) _change(() => _karat = k);
-                            },
-                          ),
-                      ],
-                    ),
-                    if (available != null)
-                      Metric(t.available, t.mass(available)),
-                    const SizedBox(height: 16),
-                    _numberField(
-                      'weight',
-                      t.weight,
-                      _weight,
-                      _weightFocus,
-                      errors,
-                    ),
-                    const SizedBox(height: 12),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final m in InputMode.values)
-                          ChoiceChip(
-                            key: ValueKey('mode-${m.name}'),
-                            label: Text(t.modeLabel(m)),
-                            selected: _mode == m,
-                            onSelected: (selected) {
-                              if (selected) {
-                                _change(() {
-                                  _mode = m;
-                                  _amount.clear();
-                                });
-                              }
-                            },
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    _numberField(
-                      'amount',
-                      '${t.modeLabel(_mode)}${_mode == InputMode.perGram ? ' (${t.currency})' : ''}',
-                      _amount,
-                      _amountFocus,
-                      errors,
-                    ),
-                    Text(
-                      sale ? t.received : t.paid,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 12),
-                    OutlinedButton.icon(
-                      key: const ValueKey('trade-time'),
-                      focusNode: _dateFocus,
-                      onPressed: () => _chooseTime(t),
-                      icon: const Icon(LucideIcons.clock),
-                      label: Text('${t.dateTime}\n${t.instant(_when)}'),
-                    ),
-                    if (errors[_dateFocus] != null) _error(errors[_dateFocus]!),
-                    const SizedBox(height: 12),
-                    TextField(
-                      key: const ValueKey('trade-note'),
-                      controller: _note,
-                      focusNode: _noteFocus,
-                      minLines: 1,
-                      maxLines: 4,
-                      onChanged: (_) => _change(),
-                      decoration: InputDecoration(
-                        labelText: t.note,
-                        border: const OutlineInputBorder(),
-                        errorText: errors[_noteFocus],
-                        errorMaxLines: 4,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    if (effect != null)
-                      InfoCard(
-                        tinted: true,
+                    GoldEntrance(
+                      child: InfoCard(
                         children: [
-                          Text(
-                            t.preview,
-                            style: Theme.of(context).textTheme.titleMedium,
+                          Row(
+                            children: [
+                              for (final (index, kind)
+                                  in Kind.values.indexed) ...[
+                                if (index > 0) const SizedBox(width: 8),
+                                Expanded(
+                                  child: _SelectTile(
+                                    icon: kind == Kind.buy
+                                        ? LucideIcons.arrowDownToLine
+                                        : LucideIcons.arrowUpFromLine,
+                                    label: t.kindLabel(kind),
+                                    selected: _kind == kind,
+                                    onTap: () {
+                                      if (_kind != kind) {
+                                        _change(() => _kind = kind);
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
-                          Metric(
-                            t.total,
-                            t.money(effect.total),
-                            emphasis: true,
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              for (final (index, k) in karats.indexed) ...[
+                                if (index > 0) const SizedBox(width: 8),
+                                Expanded(
+                                  child: _SelectTile(
+                                    key: ValueKey('karat-$k'),
+                                    icon: LucideIcons.gem,
+                                    label: t.karatLabel(k),
+                                    selected: k == _karat,
+                                    onTap: () {
+                                      if (_karat != k) {
+                                        _change(() => _karat = k);
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
-                          if (sale) ...[
-                            Metric(t.allocation, t.money(effect.allocatedCost)),
-                            Metric(
-                              t.realized,
-                              t.money(effect.saleDelta, signed: true),
-                            ),
-                          ],
+                          if (available != null)
+                            Metric(t.available, t.mass(available)),
                         ],
                       ),
+                    ),
+                    const SizedBox(height: 16),
+                    GoldEntrance(
+                      delay: const Duration(milliseconds: 60),
+                      child: InfoCard(
+                        children: [
+                          _numberField(
+                            'weight',
+                            t.weight,
+                            _weight,
+                            _weightFocus,
+                            errors,
+                            icon: LucideIcons.scale,
+                          ),
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              for (final (index, m)
+                                  in InputMode.values.indexed) ...[
+                                if (index > 0) const SizedBox(width: 8),
+                                Expanded(
+                                  child: _SelectTile(
+                                    key: ValueKey('mode-${m.name}'),
+                                    icon: m == InputMode.perGram
+                                        ? LucideIcons.coins
+                                        : LucideIcons.wallet,
+                                    label: t.modeLabel(m),
+                                    selected: _mode == m,
+                                    onTap: () {
+                                      if (_mode != m) {
+                                        _change(() {
+                                          _mode = m;
+                                          _amount.clear();
+                                        });
+                                      }
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          _numberField(
+                            'amount',
+                            '${t.modeLabel(_mode)}${_mode == InputMode.perGram ? ' (${t.currency})' : ''}',
+                            _amount,
+                            _amountFocus,
+                            errors,
+                            icon: LucideIcons.banknote,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            sale ? t.received : t.paid,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    GoldEntrance(
+                      delay: const Duration(milliseconds: 120),
+                      child: InfoCard(
+                        children: [
+                          SizedBox(
+                            height: 56,
+                            child: OutlinedButton.icon(
+                              key: const ValueKey('trade-time'),
+                              focusNode: _dateFocus,
+                              onPressed: () => _chooseTime(t),
+                              icon: const Icon(LucideIcons.clock),
+                              label: Text('${t.dateTime}\n${t.instant(_when)}'),
+                            ),
+                          ),
+                          if (errors[_dateFocus] != null)
+                            _error(errors[_dateFocus]!),
+                          const SizedBox(height: 12),
+                          TextField(
+                            key: const ValueKey('trade-note'),
+                            controller: _note,
+                            focusNode: _noteFocus,
+                            minLines: 1,
+                            maxLines: 4,
+                            onChanged: (_) => _change(),
+                            decoration: InputDecoration(
+                              labelText: t.note,
+                              prefixIcon: const Icon(LucideIcons.pencilLine),
+                              errorText: errors[_noteFocus],
+                              errorMaxLines: 4,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    GoldValueSwitch(
+                      child: effect == null
+                          ? const SizedBox(
+                              key: ValueKey('preview-none'),
+                              height: 1,
+                            )
+                          : InfoCard(
+                              key: ValueKey(
+                                'preview-${effect.total}-${effect.saleDelta}-${effect.allocatedCost}',
+                              ),
+                              tinted: true,
+                              children: [
+                                Row(
+                                  children: [
+                                    Icon(
+                                      LucideIcons.eye,
+                                      size: 18,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onPrimaryContainer,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      t.preview,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium,
+                                    ),
+                                  ],
+                                ),
+                                Metric(
+                                  t.total,
+                                  t.money(effect.total),
+                                  emphasis: true,
+                                ),
+                                if (sale) ...[
+                                  Metric(
+                                    t.allocation,
+                                    t.money(effect.allocatedCost),
+                                  ),
+                                  Metric(
+                                    t.realized,
+                                    t.money(effect.saleDelta, signed: true),
+                                  ),
+                                ],
+                              ],
+                            ),
+                    ),
                     if (_failure != null) _error(_failure!),
                   ],
                 ),
@@ -521,8 +617,9 @@ class _EditorState extends ConsumerState<_Editor> {
     String label,
     TextEditingController controller,
     FocusNode node,
-    Map<FocusNode, String> errors,
-  ) => TextField(
+    Map<FocusNode, String> errors, {
+    required IconData icon,
+  }) => TextField(
     key: ValueKey('trade-$name'),
     controller: controller,
     focusNode: node,
@@ -531,7 +628,7 @@ class _EditorState extends ConsumerState<_Editor> {
     textInputAction: TextInputAction.next,
     decoration: InputDecoration(
       labelText: label,
-      border: const OutlineInputBorder(),
+      prefixIcon: Icon(icon),
       errorText: _submitted || controller.text.isNotEmpty ? errors[node] : null,
       errorMaxLines: 6,
     ),
@@ -544,4 +641,72 @@ class _EditorState extends ConsumerState<_Editor> {
       style: TextStyle(color: Theme.of(context).colorScheme.error),
     ),
   );
+}
+
+/// Animated selectable tile replacing raw ChoiceChips for kind, karat and
+/// input mode: gold ring + tinted fill when selected, 48dp+ tall.
+class _SelectTile extends StatelessWidget {
+  const _SelectTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final foreground = selected
+        ? scheme.onPrimaryContainer
+        : scheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: AnimatedContainer(
+        duration: goldMicroDuration,
+        curve: goldCurve,
+        decoration: BoxDecoration(
+          color: selected
+              ? scheme.primaryContainer
+              : scheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: selected ? scheme.primary : scheme.outlineVariant,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: foreground),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: selected ? foreground : scheme.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

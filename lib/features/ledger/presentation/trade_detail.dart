@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/motion.dart';
 import '../../../app/theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/ledger_controller.dart';
@@ -70,21 +71,34 @@ class TransactionDetailPage extends ConsumerWidget {
       return Scaffold(
         appBar: AppBar(title: Text(t.details)),
         body: Center(
-          child: FilledButton.icon(
-            icon: const Icon(LucideIcons.eye),
-            label: Text(t.show),
-            onPressed: () async {
-              try {
-                await ref
-                    .read(preferencesProvider.notifier)
-                    .setHideBalances(false);
-              } catch (_) {
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text(t.failed)));
-                }
-              }
-            },
+          child: GoldEntrance(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const IconBadge(
+                  icon: LucideIcons.eyeOff,
+                  size: 72,
+                  iconSize: 32,
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  icon: const Icon(LucideIcons.eye),
+                  label: Text(t.show),
+                  onPressed: () async {
+                    try {
+                      await ref
+                          .read(preferencesProvider.notifier)
+                          .setHideBalances(false);
+                    } catch (_) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(t.failed)));
+                      }
+                    }
+                  },
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -102,7 +116,10 @@ class TransactionDetailPage extends ConsumerWidget {
             tooltip: t.delete,
             onPressed: () =>
                 _delete(context, ref, ledger.revision, trade.id, t),
-            icon: const Icon(LucideIcons.trash2),
+            icon: Icon(
+              LucideIcons.trash2,
+              color: Theme.of(context).colorScheme.error,
+            ),
           ),
         ],
       ),
@@ -114,35 +131,100 @@ class TransactionDetailPage extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Container(
-                  decoration: BoxDecoration(
-                    gradient: goldHeroGradient(context),
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.outlineVariant,
-                    ),
-                  ),
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${t.kindLabel(trade.kind)} ${t.karatLabel(trade.karat)}',
-                        style: Theme.of(context).textTheme.titleLarge,
+                GoldEntrance(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      gradient: goldHeroGradient(context),
+                      borderRadius: BorderRadius.circular(28),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
                       ),
-                      Text(
-                        t.instant(trade.timeMs),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Theme.of(context).colorScheme.primary
+                              .withValues(alpha: 0.16),
+                          blurRadius: 24,
+                          offset: const Offset(0, 10),
                         ),
-                      ),
-                      const SizedBox(height: 16),
-                      Metric(t.total, t.money(effect.total), emphasis: true),
-                    ],
+                      ],
+                    ),
+                    padding: const EdgeInsets.all(20),
+                    child: Stack(
+                      children: [
+                        PositionedDirectional(
+                          top: -20,
+                          end: -12,
+                          child: ExcludeSemantics(
+                            child: Icon(
+                              trade.kind == Kind.buy
+                                  ? LucideIcons.arrowDownToLine
+                                  : LucideIcons.arrowUpFromLine,
+                              size: 88,
+                              color: Theme.of(context).colorScheme.primary
+                                  .withValues(alpha: 0.16),
+                            ),
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                IconBadge(
+                                  icon: trade.kind == Kind.buy
+                                      ? LucideIcons.arrowDownToLine
+                                      : LucideIcons.arrowUpFromLine,
+                                  background: Theme.of(context)
+                                      .colorScheme
+                                      .surface
+                                      .withValues(alpha: 0.6),
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onPrimaryContainer,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${t.kindLabel(trade.kind)} ${t.karatLabel(trade.karat)}',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleLarge,
+                                      ),
+                                      Text(
+                                        t.instant(trade.timeMs),
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 16),
+                            Metric(
+                              t.total,
+                              t.money(effect.total),
+                              emphasis: true,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
                 InfoCard(
+                  delay: const Duration(milliseconds: 80),
                   children: [
                     Metric(t.weight, t.mass(trade.mg)),
                     Metric(t.modeLabel(trade.mode), t.money(trade.input)),
