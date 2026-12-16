@@ -51,3 +51,6 @@ app.*.map.json
 .widget_preview/
 
 .agents
+
+# Locally built APKs (sideload copies, not source)
+/*.apk
