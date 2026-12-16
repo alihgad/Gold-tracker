@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 /// Gain/loss colours from DESIGN_SYSTEM.md. Always paired with a signed
@@ -96,11 +97,27 @@ ThemeData buildGoldTheme({bool dark = false}) {
     scaffoldBackgroundColor: background,
     fontFamily: goldFontFamily,
     fontFamilyFallback: goldFontFallback,
+    splashFactory: InkRipple.splashFactory,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: ZoomPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: ZoomPageTransitionsBuilder(),
+        TargetPlatform.windows: ZoomPageTransitionsBuilder(),
+        TargetPlatform.linux: ZoomPageTransitionsBuilder(),
+      },
+    ),
     textTheme: const TextTheme(
+      displaySmall: TextStyle(
+        fontSize: 34,
+        height: 40 / 34,
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.4,
+      ),
       headlineMedium: TextStyle(
         fontSize: 28,
         height: 34 / 28,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w800,
         letterSpacing: -0.3,
       ),
       headlineSmall: TextStyle(
@@ -142,9 +159,10 @@ ThemeData buildGoldTheme({bool dark = false}) {
     cardTheme: CardThemeData(
       color: scheme.surface,
       elevation: 0,
+      shadowColor: scheme.primary.withValues(alpha: 0.12),
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: const BorderRadius.all(Radius.circular(20)),
+        borderRadius: const BorderRadius.all(Radius.circular(24)),
         side: BorderSide(color: scheme.outlineVariant),
       ),
     ),
@@ -165,9 +183,11 @@ ThemeData buildGoldTheme({bool dark = false}) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         shape: pill,
-        minimumSize: const Size(48, 52),
+        minimumSize: const Size(48, 56),
+        elevation: 1,
+        shadowColor: scheme.primary.withValues(alpha: 0.35),
         padding: const EdgeInsets.symmetric(horizontal: 20),
-        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
       ),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
@@ -247,8 +267,9 @@ ThemeData buildGoldTheme({bool dark = false}) {
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: scheme.surface,
       indicatorColor: scheme.primaryContainer,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
-      height: 76,
+      height: 72,
       labelTextStyle: WidgetStatePropertyAll(
         TextStyle(
           fontSize: 12,
@@ -325,8 +346,8 @@ ThemeData buildGoldTheme({bool dark = false}) {
   );
 }
 
-/// Shape shared by cards (see DESIGN_SYSTEM.md): 20px radius, hairline border.
+/// Shape shared by cards (see DESIGN_SYSTEM.md): 24px radius, hairline border.
 const goldCardShape = cardShapeRef;
 const cardShapeRef = RoundedRectangleBorder(
-  borderRadius: BorderRadius.all(Radius.circular(20)),
+  borderRadius: BorderRadius.all(Radius.circular(24)),
 );
