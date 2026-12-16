@@ -53,6 +53,33 @@ void main() {
     },
   );
 
+  testWidgets('missing detail ID returns to history with a message', (
+    tester,
+  ) async {
+    final (container, database, path, router) = await _realApp(tester);
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      router.dispose();
+      container.dispose();
+      await _closeDatabase(tester, database);
+      await tester.runAsync(() async {
+        try {
+          if (await File(path).exists()) await File(path).delete();
+        } catch (_) {
+          // Locked temp file disposal is best-effort (see double-tap test).
+        }
+      });
+    });
+    router.push('/transactions/999');
+    await _pumpUntil(
+      tester,
+      find.text('Transaction no longer available'),
+    );
+    expect(find.text('Transaction no longer available'), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.text('No gold recorded yet'), findsOneWidget);
+  });
+
   testWidgets(
     'trade form clears mode-dependent amount and focuses validation errors',
     (tester) async {
@@ -98,6 +125,10 @@ void main() {
         tester.element(find.text('Available weight')),
       )!;
       expect(find.text(l10n.mass(10000)), findsOneWidget);
+      // The preview card sits below the fold; scroll it into the viewport
+      // cache before asserting its amounts.
+      await tester.drag(find.byType(ListView), const Offset(0, -400));
+      await tester.pumpAndSettle();
       expect(find.textContaining('+4,500.00'), findsOneWidget);
     },
   );
@@ -110,8 +141,15 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         router.dispose();
         container.dispose();
-        await database.close();
-        if (await File(path).exists()) await File(path).delete();
+        await _closeDatabase(tester, database);
+        await tester.runAsync(() async {
+          try {
+            if (await File(path).exists()) await File(path).delete();
+          } catch (_) {
+            // A timed-out close can leave the temp file locked on Windows;
+            // the OS temp cleanup owns it from there.
+          }
+        });
       });
       await tester.tap(find.byKey(const ValueKey('real-new-trade')));
       await _pumpUntil(tester, find.byKey(const ValueKey('save-trade')));
@@ -132,19 +170,20 @@ void main() {
       await tester.tap(save);
       await tester.tap(save);
       await _pumpUntil(tester, find.byKey(const ValueKey('real-new-trade')));
-      final rows = await (await database.open()).query('transactions');
+      final rows = await tester.runAsync(
+        () async => (await database.open()).query('transactions'),
+      );
       expect(rows, hasLength(1));
-      expect(rows.single['total_piastres'], 3250000);
+      expect(rows!.single['total_piastres'], 3250000);
       expect(find.byKey(const ValueKey('real-new-trade')), findsOneWidget);
       // The durable row is checked again using a new connection below.
-      await container.read(databaseProvider).close();
+      await _closeDatabase(tester, container.read(databaseProvider));
       final reopened = GoldDatabase(factory: databaseFactoryFfi, path: path);
-      expect(
-        (await (await reopened.open()).query('transactions'))
-            .single['total_piastres'],
-        3250000,
+      final reopenedRows = await tester.runAsync(
+        () async => (await reopened.open()).query('transactions'),
       );
-      await reopened.close();
+      expect(reopenedRows!.single['total_piastres'], 3250000);
+      await _closeDatabase(tester, reopened);
     },
   );
 
@@ -153,18 +192,22 @@ void main() {
     (tester) async {
       final path = _databasePath('trade_edit');
       final database = GoldDatabase(factory: databaseFactoryFfi, path: path);
-      await TradeRepository(database, nowMs: () => 5000).apply(
-        Mutation.add((
-          timeMs: 1000,
-          kind: Kind.buy,
-          karat: 24,
-          mg: 5000,
-          input: 650000,
-          mode: InputMode.perGram,
-        )),
-        expectedRevision: 0,
+      await tester.runAsync(
+        () => TradeRepository(database, nowMs: () => 5000).apply(
+          Mutation.add((
+            timeMs: 1000,
+            kind: Kind.buy,
+            karat: 24,
+            mg: 5000,
+            input: 650000,
+            mode: InputMode.perGram,
+          )),
+          expectedRevision: 0,
+        ),
       );
-      final initial = await TradeRepository(database, nowMs: () => 6000).load();
+      final initial = (await tester.runAsync(
+        () => TradeRepository(database, nowMs: () => 6000).load(),
+      ))!;
       final container = ProviderContainer(
         overrides: [
           databaseProvider.overrideWithValue(database),
@@ -198,7 +241,9 @@ void main() {
       await tester.tap(find.text('Cancel').last);
       await tester.pumpAndSettle();
       expect(
-        (await (await database.open()).query('transactions')),
+        await tester.runAsync(
+          () async => (await database.open()).query('transactions'),
+        ),
         hasLength(1),
       );
 
@@ -210,7 +255,9 @@ void main() {
       await tester.pump();
       await tester.tap(save);
       await _pumpUntil(tester, find.byTooltip('Edit'));
-      final row = (await (await database.open()).query('transactions')).single;
+      final row = (await tester.runAsync(
+        () async => (await database.open()).query('transactions'),
+      ))!.single;
       expect(row['id'], 1);
       expect(row['karat'], 21);
       expect(row['created_at_utc'], 5000);
@@ -218,8 +265,14 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       router.dispose();
       container.dispose();
-      await database.close();
-      await File(path).delete();
+      await _closeDatabase(tester, database);
+      await tester.runAsync(() async {
+        try {
+          await File(path).delete();
+        } catch (_) {
+          // See the double-tap teardown: a locked temp file is disposable.
+        }
+      });
     },
   );
 
@@ -234,7 +287,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Price unavailable'), findsWidgets);
       expect(find.textContaining('-200.00'), findsWidgets);
-      expect(find.text('Estimated sale value'), findsOneWidget);
+      // Summary hero and the held-karat card both label their value.
+      expect(find.text('Estimated sale value'), findsWidgets);
     },
   );
 
@@ -349,14 +403,43 @@ GoRouter _tradeRouter() => GoRouter(
     ),
     GoRoute(
       path: '/transactions',
-      builder: (context, state) => const HistoryPage(),
+      // The real route lives inside the shell Scaffold; mirror that here so
+      // Material widgets (ChoiceChip) have the required ancestor.
+      builder: (context, state) => const Scaffold(body: HistoryPage()),
     ),
   ],
 );
 
+/// Closes a database without letting a lost FFI reply hang the test: the
+/// isolate-backed factory's close reply can fail to arrive inside the
+/// fake-async zone, so bound the wait in real async and move on.
+Future<void> _closeDatabase(WidgetTester tester, GoldDatabase database) async {
+  await tester.runAsync(() async {
+    try {
+      await database.close().timeout(const Duration(seconds: 5));
+    } catch (_) {
+      // Timed out or failed: reopening and teardown must still proceed.
+    }
+  });
+}
+
 Future<void> _pumpUntil(WidgetTester tester, Finder target) async {
+  // Fake pumps first: navigation waits resolve entirely in the fake zone.
   for (var i = 0; i < 50 && target.evaluate().isEmpty; i++) {
     await tester.pump(const Duration(milliseconds: 100));
+  }
+  if (target.evaluate().isEmpty) {
+    // sqflite_ffi completes work on a real isolate. Fake-async pumps alone
+    // only flush fake microtasks, so those replies never arrive and a save
+    // stays pending forever. One longer real-async window lets the isolate
+    // drain; the pumps after it flush the continuations (for example the
+    // save handler popping back to the previous route).
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(seconds: 2)),
+    );
+    for (var i = 0; i < 50 && target.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
   }
   expect(target, findsOneWidget);
 }

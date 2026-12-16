@@ -50,13 +50,13 @@ Read [UI_DESIGN](docs/UI_DESIGN.md) and [test plan](docs/TEST_PLAN.md).
 Read [STATE_MANAGEMENT](docs/STATE_MANAGEMENT.md) and [test plan](docs/TEST_PLAN.md).
 
 - [x] T24 Build shared form and localized field errors.
-- [ ] T25 Save purchases with exact preview and duplicate guard.
-- [ ] T26 Display available historical weight and sale preview.
-- [ ] T27 Save sales and reject invalid future ledger effects.
-- [ ] T28 List and filter history with details.
-- [ ] T29 Implement stable-id edits and confirmed deletion.
-- [ ] T30 Render Portfolio and Home from persisted trades without quotes.
-- [ ] T31 Test full offline journey after restart.
+- [x] T25 Save purchases with exact preview and duplicate guard.
+- [x] T26 Display available historical weight and sale preview.
+- [x] T27 Save sales and reject invalid future ledger effects.
+- [x] T28 List and filter history with details.
+- [x] T29 Implement stable-id edits and confirmed deletion.
+- [x] T30 Render Portfolio and Home from persisted trades without quotes.
+- [x] T31 Test full offline journey after restart.
 
 ## 6. Prices
 
@@ -68,8 +68,8 @@ Read [API_CONTRACT](docs/API_CONTRACT.md) and [test plan](docs/TEST_PLAN.md).
 - [x] T35 Implement fallback only after its gate passes.
 - [x] T36 Persist coherent batches and test offline selection.
 - [x] T37 Implement coalescing, cooldown, retry and lifecycle handling.
-- [ ] T38 Build Prices with attribution and wire valuations.
-- [ ] T39 Test failures, stale data and disabled adapters.
+- [x] T38 Build Prices with attribution and wire valuations.
+- [x] T39 Test failures, stale data and disabled adapters.
 
 ## 7. History
 
@@ -94,8 +94,8 @@ Read [security](docs/SECURITY.md) and [test plan](docs/TEST_PLAN.md).
 Read [BACKUP_FORMAT](docs/BACKUP_FORMAT.md) and [test plan](docs/TEST_PLAN.md).
 
 - [x] T48 Implement envelope codec and deterministic test vectors.
-- [ ] T49 Export consistent encrypted payload via system chooser.
-- [ ] T50 Bound and validate import before preview.
+- [x] T49 Export consistent encrypted payload via system chooser.
+- [x] T50 Bound and validate import before preview.
 - [ ] T51 Implement confirmed atomic replacement and photo recovery.
 - [ ] T52 Test corruption, cancellation, low space and recovery.
 - [ ] T53 Configure Android extraction and iOS storage rules.

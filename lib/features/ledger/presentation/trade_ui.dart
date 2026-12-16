@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:intl/intl.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -81,7 +83,7 @@ class EntryActions extends StatelessWidget {
               child: FilledButton.icon(
                 key: const ValueKey('new-buy'),
                 onPressed: () => context.push('/trade/new'),
-                icon: const Icon(Icons.add),
+                icon: const Icon(LucideIcons.plus),
                 label: Text(t.buy),
               ),
             ),
@@ -92,7 +94,7 @@ class EntryActions extends StatelessWidget {
                 onPressed: hasPurchases
                     ? () => context.push('/trade/new?kind=sell')
                     : null,
-                icon: const Icon(Icons.trending_down),
+                icon: const Icon(LucideIcons.trendingDown),
                 label: Text(t.sell),
               ),
             ),
@@ -178,16 +180,23 @@ class InfoCard extends StatelessWidget {
   final List<Widget> children;
   final bool tinted;
   @override
-  Widget build(BuildContext context) => Card(
-    color: tinted ? Theme.of(context).colorScheme.primaryContainer : null,
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: children,
+  Widget build(BuildContext context) {
+    final card = Card(
+      color: tinted ? Theme.of(context).colorScheme.primaryContainer : null,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: children,
+        ),
       ),
-    ),
-  );
+    );
+    if (MediaQuery.disableAnimationsOf(context)) return card;
+    return card
+        .animate()
+        .fadeIn(duration: 250.ms, curve: Curves.easeOut)
+        .slideY(begin: 0.04, end: 0, duration: 250.ms, curve: Curves.easeOut);
+  }
 }
 
 void leaveTrade(BuildContext context, {String fallback = '/transactions'}) {

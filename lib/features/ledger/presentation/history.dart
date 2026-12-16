@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -116,7 +117,7 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                         Column(
                           children: [
                             for (var i = 0; i < filtered.length; i++) ...[
-                              if (i > 0) const Divider(height: 1, indent: 56),
+                              if (i > 0) const Divider(height: 1, indent: 68),
                               ListTile(
                                 key: ValueKey(
                                   'transaction-${filtered[i].trade.id}',
@@ -125,13 +126,32 @@ class _HistoryPageState extends ConsumerState<HistoryPage> {
                                   horizontal: 12,
                                   vertical: 6,
                                 ),
-                                leading: Icon(
-                                  filtered[i].trade.kind == Kind.buy
-                                      ? Icons.trending_up
-                                      : Icons.trending_down,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
+                                leading: Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: filtered[i].trade.kind == Kind.buy
+                                        ? Theme.of(context)
+                                              .colorScheme
+                                              .secondaryContainer
+                                        : Theme.of(context)
+                                              .colorScheme
+                                              .tertiaryContainer,
+                                  ),
+                                  child: Icon(
+                                    filtered[i].trade.kind == Kind.buy
+                                        ? LucideIcons.arrowDown
+                                        : LucideIcons.arrowUp,
+                                    size: 20,
+                                    color: filtered[i].trade.kind == Kind.buy
+                                        ? Theme.of(context)
+                                              .colorScheme
+                                              .onSecondaryContainer
+                                        : Theme.of(context)
+                                              .colorScheme
+                                              .onTertiaryContainer,
+                                  ),
                                 ),
                                 title: Text(
                                   '${t.kindLabel(filtered[i].trade.kind)} ${t.karatLabel(filtered[i].trade.karat)}',

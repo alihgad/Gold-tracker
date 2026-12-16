@@ -9,6 +9,7 @@ import '../features/prices/application/refresh_controller.dart';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../l10n/app_localizations.dart';
 
@@ -32,10 +33,10 @@ class GoldShell extends ConsumerWidget {
       text.analytics,
     ];
     final icons = [
-      Icons.home_outlined,
-      Icons.account_balance_wallet_outlined,
-      Icons.receipt_long_outlined,
-      Icons.show_chart,
+      LucideIcons.house,
+      LucideIcons.wallet,
+      LucideIcons.receiptText,
+      LucideIcons.chartLine,
     ];
     return Scaffold(
       appBar: AppBar(
@@ -45,16 +46,12 @@ class GoldShell extends ConsumerWidget {
             key: const ValueKey('settings-open'),
             tooltip: text.settings,
             onPressed: () => context.push('/settings'),
-            icon: const Icon(Icons.settings_outlined),
+            icon: const Icon(LucideIcons.settings),
           ),
           IconButton(
             key: const ValueKey('privacy-action'),
             tooltip: hidden ? text.show : text.hide,
-            icon: Icon(
-              hidden
-                  ? Icons.visibility_outlined
-                  : Icons.visibility_off_outlined,
-            ),
+            icon: Icon(hidden ? LucideIcons.eye : LucideIcons.eyeOff),
             onPressed: () async {
               try {
                 await ref

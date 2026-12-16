@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme.dart';
@@ -76,7 +77,7 @@ class PortfolioSummary extends ConsumerWidget {
                     InfoCard(
                       children: [
                         FilledButton.icon(
-                          icon: const Icon(Icons.visibility_outlined),
+                          icon: const Icon(LucideIcons.eye),
                           label: Text(t.show),
                           onPressed: () async {
                             try {
@@ -95,49 +96,66 @@ class PortfolioSummary extends ConsumerWidget {
                       ],
                     )
                   else ...[
-                    InfoCard(
-                      tinted: true,
-                      children: [
-                        if (!held)
-                          Text(
-                            hasTrades ? t.closed : t.empty,
-                            style: Theme.of(context).textTheme.titleMedium,
+                    Container(
+                      decoration: BoxDecoration(
+                        gradient: goldHeroGradient(context),
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                      ),
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (!held)
+                            Text(
+                              hasTrades ? t.closed : t.empty,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          Metric(
+                            t.value,
+                            t.money(summary.value),
+                            emphasis: true,
                           ),
-                        Metric(t.value, t.money(summary.value), emphasis: true),
-                        const SizedBox(height: 8),
-                        Metric(t.weight, t.mass(summary.holdings.mg)),
-                        Metric(t.cost, t.money(summary.holdings.cost)),
-                        if (summary.holdings.averageCostPerGram
-                            case final average?)
-                          Metric(t.average, t.money(average)),
-                        Metric(
-                          t.unrealized,
-                          summary.basisPoints == null
-                              ? t.money(summary.unrealized, signed: true)
-                              : '${t.money(summary.unrealized, signed: true)} (${t.percent(summary.basisPoints!)})',
-                          valueColor: summary.value == null
-                              ? null
-                              : toneFor(summary.unrealized),
-                        ),
-                        Metric(
-                          t.combined,
-                          t.money(summary.combined, signed: true),
-                          valueColor: summary.value == null
-                              ? null
-                              : toneFor(summary.combined),
-                        ),
-                        Metric(
-                          t.realized,
-                          t.money(summary.holdings.realized, signed: true),
-                          valueColor: toneFor(summary.holdings.realized),
-                        ),
-                        const Divider(height: 24),
-                        Metric(
-                          t.purchases,
-                          t.money(summary.holdings.purchases),
-                        ),
-                        Metric(t.proceeds, t.money(summary.holdings.proceeds)),
-                      ],
+                          const SizedBox(height: 8),
+                          Metric(t.weight, t.mass(summary.holdings.mg)),
+                          Metric(t.cost, t.money(summary.holdings.cost)),
+                          if (summary.holdings.averageCostPerGram
+                              case final average?)
+                            Metric(t.average, t.money(average)),
+                          Metric(
+                            t.unrealized,
+                            summary.basisPoints == null
+                                ? t.money(summary.unrealized, signed: true)
+                                : '${t.money(summary.unrealized, signed: true)} (${t.percent(summary.basisPoints!)})',
+                            valueColor: summary.value == null
+                                ? null
+                                : toneFor(summary.unrealized),
+                          ),
+                          Metric(
+                            t.combined,
+                            t.money(summary.combined, signed: true),
+                            valueColor: summary.value == null
+                                ? null
+                                : toneFor(summary.combined),
+                          ),
+                          Metric(
+                            t.realized,
+                            t.money(summary.holdings.realized, signed: true),
+                            valueColor: toneFor(summary.holdings.realized),
+                          ),
+                          const Divider(height: 24),
+                          Metric(
+                            t.purchases,
+                            t.money(summary.holdings.purchases),
+                          ),
+                          Metric(
+                            t.proceeds,
+                            t.money(summary.holdings.proceeds),
+                          ),
+                        ],
+                      ),
                     ),
                     for (final karat in karats)
                       if ((ledger.positions[karat] ?? emptyPosition).mg >
@@ -147,14 +165,30 @@ class PortfolioSummary extends ConsumerWidget {
                           children: [
                             Row(
                               children: [
-                                Expanded(
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .primaryContainer,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
                                   child: Text(
                                     t.karatLabel(karat),
                                     style: Theme.of(context)
                                         .textTheme
-                                        .titleMedium,
+                                        .labelLarge
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onPrimaryContainer,
+                                        ),
                                   ),
                                 ),
+                                const Spacer(),
                                 Flexible(
                                   child: AmountText(
                                     t.mass(
@@ -245,19 +279,17 @@ class PortfolioSummary extends ConsumerWidget {
                               ? null
                               : () =>
                                     ref.read(quotesProvider.notifier).refresh(),
-                          icon: const Icon(Icons.refresh),
+                          icon: const Icon(LucideIcons.refreshCw),
                           label: Text(t.refresh),
                         ),
                         TextButton.icon(
                           onPressed: () => context.push('/prices'),
-                          icon: const Icon(Icons.show_chart),
+                          icon: const Icon(LucideIcons.chartLine),
                           label: Text(t.prices),
                         ),
                         TextButton.icon(
                           onPressed: () => context.go('/portfolio'),
-                          icon: const Icon(
-                            Icons.account_balance_wallet_outlined,
-                          ),
+                          icon: const Icon(LucideIcons.wallet),
                           label: Text(t.portfolio),
                         ),
                       ],

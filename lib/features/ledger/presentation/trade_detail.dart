@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/ledger_controller.dart';
 import '../domain/replay.dart';
@@ -69,7 +71,7 @@ class TransactionDetailPage extends ConsumerWidget {
         appBar: AppBar(title: Text(t.details)),
         body: Center(
           child: FilledButton.icon(
-            icon: const Icon(Icons.visibility_outlined),
+            icon: const Icon(LucideIcons.eye),
             label: Text(t.show),
             onPressed: () async {
               try {
@@ -94,13 +96,13 @@ class TransactionDetailPage extends ConsumerWidget {
           IconButton(
             tooltip: t.edit,
             onPressed: () => context.push('/trade/${trade.id}/edit'),
-            icon: const Icon(Icons.edit_outlined),
+            icon: const Icon(LucideIcons.pencil),
           ),
           IconButton(
             tooltip: t.delete,
             onPressed: () =>
                 _delete(context, ref, ledger.revision, trade.id, t),
-            icon: const Icon(Icons.delete_outline),
+            icon: const Icon(LucideIcons.trash2),
           ),
         ],
       ),
@@ -112,22 +114,36 @@ class TransactionDetailPage extends ConsumerWidget {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                InfoCard(
-                  tinted: true,
-                  children: [
-                    Text(
-                      '${t.kindLabel(trade.kind)} ${t.karatLabel(trade.karat)}',
-                      style: Theme.of(context).textTheme.titleLarge,
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: goldHeroGradient(context),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
                     ),
-                    Text(
-                      t.instant(trade.timeMs),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${t.kindLabel(trade.kind)} ${t.karatLabel(trade.karat)}',
+                        style: Theme.of(context).textTheme.titleLarge,
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Metric(t.total, t.money(effect.total), emphasis: true),
-                    const Divider(height: 24),
+                      Text(
+                        t.instant(trade.timeMs),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Metric(t.total, t.money(effect.total), emphasis: true),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                InfoCard(
+                  children: [
                     Metric(t.weight, t.mass(trade.mg)),
                     Metric(t.modeLabel(trade.mode), t.money(trade.input)),
                     if (trade.kind == Kind.sell) ...[

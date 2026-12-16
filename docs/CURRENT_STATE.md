@@ -1,6 +1,6 @@
 # Current state
 
-Updated 2026-12-14 (Cairo time). `TASKS.md` is the status authority.
+Updated 2026-12-16 (Cairo time, evening redesign pass). `TASKS.md` is the status authority.
 
 ## Implementation status
 
@@ -18,12 +18,11 @@ Daleelak is enabled as the approved primary provider and Qintar as the approved 
 
 ## Open gates
 
-- T25–T30: finish the newly added trade UI persistence, preview, delete-cancel, and edit tests, then close only the individually evidenced IDs. T24 passed mode-clear and first-error focus coverage.
-- T31: Android process restart probe; host journey alone is insufficient.
-- T38–T39: complete valuation/attribution integration checks and failure/cache coverage for enabled providers.
-- T44–T47: native authentication prompt, lifecycle cover, and physical-device scenarios.
-- T49–T54: complete export/restore, atomic recovery, platform transfer exclusions, and device transfer checks.
-- T55–T59: full regression after current navigation change, full accessibility walk, Android/iOS evidence, and release review. T60 README is complete and should be reconciled again after further evidence. No release readiness claim.
+- T25–T31 closed 2026-12-16: presentation persistence suite green (double-tap single commit with exact reopen total, sale preview 10 g/+4,500 EGP, delete-cancel + stable-id edit, missing-ID redirect, portfolio without quotes), full host suite 110 passed, 11 on-device ledger cases passed, and the two-process restart probe logged `GOLD_T31_RELAUNCH_OK`/`VERIFY_OK`.
+- T38–T39 closed 2026-12-16: injected-batch comparison test (Prices rows vs Home valuation from the same observation) plus feed/refresh/repository failure, stale, cache and disabled-source suites green.
+- T44–T47: native config inspected (Android `USE_BIOMETRIC`; iOS Face ID/camera/photo strings in en/ar). Host controller/gate evidence complete in `lock_test.dart` (challenge-before-change, cancel-no-persist, first-frame cover, background/resume serialization). Physical prompt exercise is pending: the SM A576B was not visible to adb at last check. T45/T46/T51/T53 stay unchecked per dependency order until the device session.
+- T49–T50 closed 2026-12-16 on host evidence (decrypt-and-compare export with temp cleanup; bounded import validation incl. duplicate keys, revision-bound preview, oversell rejection). T51 host evidence is complete (cancel preserves, revision-change rejection, atomic replacement with rollback and photo staging) but held behind T46. T52 (device restore/corruption/low-space) and T54 (device transfer both ways) remain open.
+- T55–T59: host regression recorded at 110 passed. Accessibility matrix host suite passes; TalkBack/VoiceOver walk, Android on-device exercise of the redesigned build, unsigned iOS build on macOS (no Mac available), and release review remain. T60 README must be reconciled after the redesign. No release readiness claim.
 
 ## Toolchain and identifiers
 

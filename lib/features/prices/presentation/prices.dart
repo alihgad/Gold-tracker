@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -79,7 +80,48 @@ class PricesPage extends ConsumerWidget {
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                           ),
-                          Text(_status(l, set.freshness(now))),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: switch (set.freshness(now)) {
+                                      Freshness.fresh => Theme.of(
+                                        context,
+                                      ).colorScheme.primary,
+                                      Freshness.stale => Theme.of(
+                                        context,
+                                      ).colorScheme.tertiary,
+                                      _ => Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
+                                    },
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  _status(l, set.freshness(now)),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelMedium,
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                       const Divider(height: 24),
@@ -127,7 +169,7 @@ class PricesPage extends ConsumerWidget {
                     onPressed: quoteState.isLoading
                         ? null
                         : () => ref.read(quotesProvider.notifier).refresh(),
-                    icon: const Icon(Icons.refresh),
+                    icon: const Icon(LucideIcons.refreshCw),
                     label: Text(l.refresh),
                   ),
                 ),
@@ -188,13 +230,68 @@ class _PriceRow extends StatelessWidget {
               ),
           ],
         ),
-        const SizedBox(height: 8),
-        Metric(labels.dealerBuy, _value(quote?.buy)),
-        Metric(labels.dealerSell, _value(quote?.sell)),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _PriceTile(
+                label: labels.dealerBuy,
+                value: _value(quote?.buy),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _PriceTile(
+                label: labels.dealerSell,
+                value: _value(quote?.sell),
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }
 
   String _value(int? amount) =>
       amount == null ? labels.unavailable : labels.money(amount);
+}
+
+class _PriceTile extends StatelessWidget {
+  const _PriceTile({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 4),
+          // Public market prices stay visible under privacy masking, which
+          // only covers personal figures (see UI_DESIGN.md).
+          Text(
+            value,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

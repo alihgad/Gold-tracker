@@ -2,9 +2,11 @@ import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../app/theme.dart';
 import '../../ledger/application/ledger_controller.dart';
 import '../../ledger/presentation/trade_ui.dart';
 import '../../prices/application/refresh_controller.dart';
@@ -266,7 +268,14 @@ Widget _legend(Color color, String label) => Wrap(
   crossAxisAlignment: WrapCrossAlignment.center,
   spacing: 8,
   children: [
-    Container(width: 16, height: 3, color: color),
+    Container(
+      width: 20,
+      height: 5,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(999),
+      ),
+    ),
     const SizedBox(width: 8),
     Text(label),
   ],
@@ -472,7 +481,7 @@ FlTitlesData _titles(String Function(double) labelForX, double span) =>
       ),
     );
 
-Widget _emptyPlot() => const Center(child: Icon(Icons.horizontal_rule));
+Widget _emptyPlot() => const Center(child: Icon(LucideIcons.minus));
 
 double _x(Point point, int originMs) => (point.at - originMs) / _dayMs;
 
@@ -528,12 +537,19 @@ class _PointTile extends StatelessWidget {
           label.value,
           point.amount == null ? label.unavailable : label.money(point.amount),
         ),
-        Metric(label.realized, label.money(point.realized, signed: true)),
+        Metric(
+          label.realized,
+          label.money(point.realized, signed: true),
+          valueColor: gainColor(context, point.realized),
+        ),
         Metric(
           label.unrealized,
           point.unrealized == null
               ? label.unavailable
               : label.money(point.unrealized, signed: true),
+          valueColor: point.unrealized == null
+              ? null
+              : gainColor(context, point.unrealized!),
         ),
       ],
     ),
@@ -559,7 +575,7 @@ class _RevealBalances extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: FilledButton.icon(
         onPressed: onReveal,
-        icon: const Icon(Icons.visibility_outlined),
+        icon: const Icon(LucideIcons.eye),
         label: Text(label.show),
       ),
     ),

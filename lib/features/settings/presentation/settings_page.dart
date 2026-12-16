@@ -2,10 +2,12 @@ import '../../security/application/lock_controller.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 
 import '../application/preferences.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../ledger/presentation/trade_ui.dart';
 
 class SettingsPage extends ConsumerWidget {
   const SettingsPage({super.key});
@@ -31,121 +33,148 @@ class SettingsPage extends ConsumerWidget {
                   key: const ValueKey('settings-page'),
                   padding: const EdgeInsets.all(16),
                   children: [
-                    ListTile(
-                      key: const ValueKey('settings-profile'),
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.person_outline),
-                      title: Text(text.profile),
-                      subtitle: preferences.profileName == null
-                          ? null
-                          : Text(preferences.profileName!),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push('/profile'),
-                    ),
-                    SwitchListTile.adaptive(
-                      key: const ValueKey('privacy-toggle'),
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        preferences.hideBalances ? text.show : text.hide,
-                      ),
-                      value: preferences.hideBalances,
-                      onChanged: (hidden) => _save(
-                        context,
-                        ref
-                            .read(preferencesProvider.notifier)
-                            .setHideBalances(hidden),
-                        text,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    Text(
-                      text.language,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                    InfoCard(
                       children: [
-                        ChoiceChip(
-                          key: const ValueKey('language-en'),
-                          label: Text(text.english),
-                          selected: preferences.locale.languageCode == 'en',
-                          onSelected: (_) => _save(
-                            context,
-                            ref
-                                .read(preferencesProvider.notifier)
-                                .setLanguage(const Locale('en')),
-                            text,
-                          ),
+                        ListTile(
+                          key: const ValueKey('settings-profile'),
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(LucideIcons.user),
+                          title: Text(text.profile),
+                          subtitle: preferences.profileName == null
+                              ? null
+                              : Text(preferences.profileName!),
+                          trailing: const Icon(LucideIcons.chevronRight),
+                          onTap: () => context.push('/profile'),
                         ),
-                        ChoiceChip(
-                          key: const ValueKey('language-ar'),
-                          label: Text(text.arabic),
-                          selected: preferences.locale.languageCode == 'ar',
-                          onSelected: (_) => _save(
+                        const Divider(height: 1),
+                        SwitchListTile.adaptive(
+                          key: const ValueKey('privacy-toggle'),
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            preferences.hideBalances ? text.show : text.hide,
+                          ),
+                          value: preferences.hideBalances,
+                          onChanged: (hidden) => _save(
                             context,
                             ref
                                 .read(preferencesProvider.notifier)
-                                .setLanguage(const Locale('ar')),
+                                .setHideBalances(hidden),
                             text,
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 24),
-                    Text(
-                      text.theme,
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                    const SizedBox(height: 16),
+                    InfoCard(
                       children: [
-                        for (final mode in ThemeMode.values)
-                          ChoiceChip(
-                            key: ValueKey('theme-${mode.name}'),
-                            label: Text(_themeLabel(text, mode)),
-                            selected: preferences.themeMode == mode,
-                            onSelected: (_) => _save(
-                              context,
-                              ref
-                                  .read(preferencesProvider.notifier)
-                                  .setTheme(mode),
-                              text,
+                        Text(
+                          text.language,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            ChoiceChip(
+                              key: const ValueKey('language-en'),
+                              label: Text(text.english),
+                              selected: preferences.locale.languageCode == 'en',
+                              onSelected: (_) => _save(
+                                context,
+                                ref
+                                    .read(preferencesProvider.notifier)
+                                    .setLanguage(const Locale('en')),
+                                text,
+                              ),
                             ),
-                          ),
+                            ChoiceChip(
+                              key: const ValueKey('language-ar'),
+                              label: Text(text.arabic),
+                              selected: preferences.locale.languageCode == 'ar',
+                              onSelected: (_) => _save(
+                                context,
+                                ref
+                                    .read(preferencesProvider.notifier)
+                                    .setLanguage(const Locale('ar')),
+                                text,
+                              ),
+                            ),
+                          ],
+                        ),
                       ],
                     ),
-                    const Divider(height: 32),
-                    SwitchListTile.adaptive(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(text.lock),
-                      value: policy?.enabled ?? false,
-                      onChanged: policy == null || policy.busy
-                          ? null
-                          : (enabled) async {
-                              final ok = await ref
-                                  .read(lockProvider.notifier)
-                                  .configure(enabled, text.authenticate);
-                              if (!ok && context.mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(text.enroll)),
-                                );
-                              }
-                            },
+                    const SizedBox(height: 16),
+                    InfoCard(
+                      children: [
+                        Text(
+                          text.theme,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final mode in ThemeMode.values)
+                              ChoiceChip(
+                                key: ValueKey('theme-${mode.name}'),
+                                label: Text(_themeLabel(text, mode)),
+                                selected: preferences.themeMode == mode,
+                                onSelected: (_) => _save(
+                                  context,
+                                  ref
+                                      .read(preferencesProvider.notifier)
+                                      .setTheme(mode),
+                                  text,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
                     ),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.folder_outlined),
-                      trailing: const Icon(Icons.chevron_right),
-                      title: Text(text.backup),
-                      onTap: () => context.push('/backup'),
-                    ),
-                    Text(
-                      text.storage,
-                      style: Theme.of(context).textTheme.bodySmall,
+                    const SizedBox(height: 16),
+                    InfoCard(
+                      children: [
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(text.lock),
+                          value: policy?.enabled ?? false,
+                          onChanged: policy == null || policy.busy
+                              ? null
+                              : (enabled) async {
+                                  final ok = await ref
+                                      .read(lockProvider.notifier)
+                                      .configure(enabled, text.authenticate);
+                                  if (!ok && context.mounted) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(text.enroll)),
+                                    );
+                                  }
+                                },
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: const Icon(LucideIcons.folder),
+                          trailing: const Icon(LucideIcons.chevronRight),
+                          title: Text(text.backup),
+                          onTap: () => context.push('/backup'),
+                        ),
+                        const Divider(height: 1),
+                        Padding(
+                          padding: const EdgeInsetsDirectional.only(top: 12),
+                          child: Text(
+                            text.storage,
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),

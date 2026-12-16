@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../l10n/app_localizations.dart';
@@ -90,7 +91,20 @@ class ProfilePhotoField extends ConsumerWidget {
     final text = AppLocalizations.of(context)!;
     final status = ref.watch(profilePhotoProvider);
     final controller = ref.read(profilePhotoProvider.notifier);
-    const placeholder = Icon(Icons.person_outline, size: 56);
+    final placeholder = Container(
+      width: 88,
+      height: 88,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      child: Icon(
+        LucideIcons.user,
+        size: 40,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+    );
     final file = switch (filename) {
       final name? => ref.watch(profilePhotoFileProvider(name)).asData?.value,
       null => null,
@@ -129,7 +143,7 @@ class ProfilePhotoField extends ConsumerWidget {
               onPressed: status.busy
                   ? null
                   : () => controller.pick(ImageSource.camera),
-              icon: const Icon(Icons.photo_camera_outlined),
+              icon: const Icon(LucideIcons.camera),
               label: Text(text.camera),
             ),
             OutlinedButton.icon(
@@ -137,7 +151,7 @@ class ProfilePhotoField extends ConsumerWidget {
               onPressed: status.busy
                   ? null
                   : () => controller.pick(ImageSource.gallery),
-              icon: const Icon(Icons.photo_library_outlined),
+              icon: const Icon(LucideIcons.imagePlus),
               label: Text(text.gallery),
             ),
             if (filename != null)

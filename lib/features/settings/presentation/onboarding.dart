@@ -2,8 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../app/theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../application/preferences.dart';
 import 'profile.dart';
@@ -40,11 +42,55 @@ class WelcomePage extends ConsumerWidget {
                               : text.onboardingFirst,
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            for (var step = 0; step < 2; step++) ...[
+                              if (step > 0) const SizedBox(width: 6),
+                              Container(
+                                width: step == (profileStep ? 1 : 0) ? 24 : 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  color: step == (profileStep ? 1 : 0)
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context)
+                                            .colorScheme
+                                            .outlineVariant,
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 32),
                         if (!profileStep) ...[
+                          Center(
+                            child: Container(
+                              width: 88,
+                              height: 88,
+                              decoration: BoxDecoration(
+                                gradient: goldHeroGradient(context),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant,
+                                ),
+                              ),
+                              child: Icon(
+                                LucideIcons.piggyBank,
+                                size: 40,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onPrimaryContainer,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 24),
                           Text(
                             text.welcome,
-                            style: Theme.of(context).textTheme.headlineSmall,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.headlineMedium,
                           ),
                           const SizedBox(height: 16),
                           Text(text.language),
@@ -85,7 +131,7 @@ class WelcomePage extends ConsumerWidget {
                         ] else ...[
                           Text(
                             text.profile,
-                            style: Theme.of(context).textTheme.headlineSmall,
+                            style: Theme.of(context).textTheme.headlineMedium,
                           ),
                           const SizedBox(height: 16),
                           ProfilePhotoField(

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../core/decimal.dart';
 import '../../../l10n/app_localizations.dart';
@@ -31,7 +32,7 @@ class TradeFormPage extends ConsumerWidget {
               ? const CircularProgressIndicator()
               : hidden
               ? FilledButton.icon(
-                  icon: const Icon(Icons.visibility_outlined),
+                  icon: const Icon(LucideIcons.eye),
                   label: Text(t.show),
                   onPressed: () async {
                     try {
@@ -353,6 +354,13 @@ class _EditorState extends ConsumerState<_Editor> {
                 color: Theme.of(context).colorScheme.outlineVariant,
               ),
             ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 16,
+                offset: const Offset(0, -4),
+              ),
+            ],
           ),
           child: SafeArea(
             top: false,
@@ -455,7 +463,7 @@ class _EditorState extends ConsumerState<_Editor> {
                       key: const ValueKey('trade-time'),
                       focusNode: _dateFocus,
                       onPressed: () => _chooseTime(t),
-                      icon: const Icon(Icons.schedule),
+                      icon: const Icon(LucideIcons.clock),
                       label: Text('${t.dateTime}\n${t.instant(_when)}'),
                     ),
                     if (errors[_dateFocus] != null) _error(errors[_dateFocus]!),
