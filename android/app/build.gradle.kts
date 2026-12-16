@@ -6,7 +6,9 @@ plugins {
 
 android {
     namespace = "com.example.gold_tracker"
-    compileSdk = flutter.compileSdkVersion
+    // 37 (not flutter.compileSdkVersion=36): permission_handler_android
+    // requires compiling against API 37. targetSdk stays at Flutter's.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
