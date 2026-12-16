@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gold_tracker/core/database.dart';
 import 'package:gold_tracker/features/ledger/application/ledger_controller.dart';
 import 'package:gold_tracker/features/ledger/data/trade_record.dart';
-import 'package:gold_tracker/features/ledger/data/trade_repository.dart';
 import 'package:gold_tracker/features/ledger/domain/replay.dart';
 import 'package:gold_tracker/features/portfolio/presentation/home.dart';
 import 'package:gold_tracker/features/prices/application/refresh_controller.dart';

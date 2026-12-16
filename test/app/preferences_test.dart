@@ -46,9 +46,12 @@ void main() {
       container.read(preferencesProvider).requireValue.profileName,
       'Mona',
     );
+    // Profile is now a top-level tab (reached with go()), not a page
+    // pushed over Settings, so system back at the tab root stays there
+    // instead of returning to Settings.
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(settings, findsOneWidget);
+    expect(find.byKey(const ValueKey('tab-page-profile')), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
     container.dispose();

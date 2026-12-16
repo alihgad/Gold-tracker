@@ -8,7 +8,7 @@ import '../support/app_harness.dart';
 
 void main() {
   testWidgets(
-    'Home and Portfolio render in RTL at narrow width and large text',
+    'Home, Prices and Profile render in RTL at narrow width and large text',
     (tester) async {
       tester.view.physicalSize = const Size(320, 720);
       tester.view.devicePixelRatio = 1;
@@ -41,11 +41,18 @@ void main() {
       expect(Directionality.of(tester.element(home)), TextDirection.rtl);
       expect(tester.takeException(), isNull);
 
-      await tester.tap(find.byKey(const ValueKey('tab-1')));
+      await tester.tap(find.byKey(const ValueKey('tab-0')));
       await tester.pumpAndSettle();
-      final portfolio = find.byKey(const ValueKey('portfolio-summary'));
-      expect(portfolio, findsOneWidget);
-      expect(Directionality.of(tester.element(portfolio)), TextDirection.rtl);
+      final prices = find.byKey(const ValueKey('tab-page-prices'));
+      expect(prices, findsOneWidget);
+      expect(Directionality.of(tester.element(prices)), TextDirection.rtl);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const ValueKey('tab-4')));
+      await tester.pumpAndSettle();
+      final profile = find.byKey(const ValueKey('tab-page-profile'));
+      expect(profile, findsOneWidget);
+      expect(Directionality.of(tester.element(profile)), TextDirection.rtl);
       expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(const SizedBox.shrink());

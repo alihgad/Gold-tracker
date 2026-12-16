@@ -27,7 +27,7 @@ void main() {
   });
 
   testWidgets(
-    'four tabs retain their route and settings returns to selected tab',
+    'five tabs retain their route and settings returns to selected tab',
     (tester) async {
       final container = createAppContainer(onboardingComplete: true);
       await tester.pumpWidget(
@@ -36,11 +36,11 @@ void main() {
       await tester.pump();
       await tester.pump();
       expect(find.byKey(const ValueKey('tab-page-home')), findsOneWidget);
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 5; i++) {
         expect(find.byKey(ValueKey('tab-$i')), findsOneWidget);
       }
 
-      await tester.tap(find.byKey(const ValueKey('tab-2')));
+      await tester.tap(find.byKey(const ValueKey('tab-1')));
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('tab-page-transactions')),
@@ -64,7 +64,7 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('tab-0')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('tab-2')));
+      await tester.tap(find.byKey(const ValueKey('tab-1')));
       await tester.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('tab-page-transactions')),
@@ -76,7 +76,7 @@ void main() {
     },
   );
 
-  testWidgets('narrow layout keeps four fixed destinations visible', (
+  testWidgets('narrow layout keeps five fixed destinations visible', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 720);
@@ -93,16 +93,16 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < 5; i++) {
       final destination = find.byKey(ValueKey('tab-$i'));
       expect(destination, findsOneWidget);
       expect(tester.getRect(destination).left, greaterThanOrEqualTo(0));
       expect(tester.getRect(destination).right, lessThanOrEqualTo(320));
-      expect(tester.getRect(destination).width, closeTo(80, 0.1));
+      expect(tester.getRect(destination).width, closeTo(64, 0.1));
     }
     expect(
       find.descendant(
-        of: find.byType(NavigationBar),
+        of: find.byKey(const ValueKey('gold-nav-bar')),
         matching: find.byType(SingleChildScrollView),
       ),
       findsNothing,

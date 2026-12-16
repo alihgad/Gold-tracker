@@ -14,7 +14,6 @@ import 'package:gold_tracker/features/ledger/presentation/trade_detail.dart';
 import 'package:gold_tracker/features/ledger/presentation/trade_form.dart';
 import 'package:gold_tracker/features/ledger/presentation/trade_ui.dart';
 import 'package:gold_tracker/features/portfolio/presentation/home.dart';
-import 'package:gold_tracker/features/portfolio/presentation/portfolio.dart';
 import 'package:gold_tracker/features/prices/application/refresh_controller.dart';
 import 'package:gold_tracker/features/prices/data/quote_repository.dart';
 import 'package:gold_tracker/features/settings/application/preferences.dart';
@@ -71,10 +70,7 @@ void main() {
       });
     });
     router.push('/transactions/999');
-    await _pumpUntil(
-      tester,
-      find.text('Transaction no longer available'),
-    );
+    await _pumpUntil(tester, find.text('Transaction no longer available'));
     expect(find.text('Transaction no longer available'), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.text('No gold recorded yet'), findsOneWidget);
@@ -283,7 +279,9 @@ void main() {
         _record(1, Kind.buy, 24, 2000, 70000, 0),
         _record(2, Kind.sell, 24, 1000, 50000, 1000),
       ];
-      await tester.pumpWidget(_app(const PortfolioPage(), records: records));
+      await tester.pumpWidget(
+        _app(const PortfolioSummary(home: false), records: records),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Price unavailable'), findsWidgets);
       expect(find.textContaining('-200.00'), findsWidgets);
@@ -295,7 +293,9 @@ void main() {
   testWidgets(
     'empty and fully sold portfolios keep zero valuation and realized loss',
     (tester) async {
-      await tester.pumpWidget(_app(const PortfolioPage(), records: const []));
+      await tester.pumpWidget(
+        _app(const PortfolioSummary(home: false), records: const []),
+      );
       await tester.pumpAndSettle();
       expect(find.text('No gold recorded yet'), findsOneWidget);
       expect(find.text('Estimated sale value'), findsOneWidget);
@@ -306,7 +306,9 @@ void main() {
         _record(2, Kind.sell, 24, 1000, 50000, 1000),
       ];
       await tester.pumpWidget(const SizedBox.shrink());
-      await tester.pumpWidget(_app(const PortfolioPage(), records: soldAtLoss));
+      await tester.pumpWidget(
+        _app(const PortfolioSummary(home: false), records: soldAtLoss),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Sold in full'), findsOneWidget);
       expect(find.textContaining('-200.00'), findsWidgets);

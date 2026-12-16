@@ -41,7 +41,7 @@ void main() {
               ),
             );
             await tester.pumpAndSettle();
-            for (var i = 0; i < 4; i++) {
+            for (var i = 0; i < 5; i++) {
               final destination = find.byKey(ValueKey('tab-$i'));
               expect(destination, findsOneWidget);
               expect(tester.getRect(destination).left, greaterThanOrEqualTo(0));
@@ -49,11 +49,11 @@ void main() {
                 tester.getRect(destination).right,
                 lessThanOrEqualTo(width),
               );
-              expect(tester.getRect(destination).width, closeTo(width / 4, 1));
+              expect(tester.getRect(destination).width, closeTo(width / 5, 1));
             }
             expect(
               find.descendant(
-                of: find.byType(NavigationBar),
+                of: find.byKey(const ValueKey('gold-nav-bar')),
                 matching: find.byType(SingleChildScrollView),
               ),
               findsNothing,
