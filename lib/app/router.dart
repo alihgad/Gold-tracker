@@ -1,18 +1,19 @@
 import '../features/ledger/presentation/trade_detail.dart';
 import '../features/ledger/presentation/trade_form.dart';
+import '../features/ledger/presentation/trade_ui.dart';
 import '../features/backup/presentation/backup.dart';
-import '../features/prices/presentation/prices.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../features/ledger/application/ledger_controller.dart';
 import '../features/settings/application/preferences.dart';
 import '../features/settings/presentation/onboarding.dart';
-import '../features/settings/presentation/profile.dart';
 import '../features/settings/presentation/settings_page.dart';
 import '../l10n/app_localizations.dart';
+import 'motion.dart';
 import 'shell.dart';
 
 final initialRouteProvider = Provider<String?>((ref) => null);
@@ -55,6 +56,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return _safeRoot(state.uri.queryParameters['continue'] ?? '/home');
       }
       if (path == '/' || path.isEmpty) return '/home';
+      // The old Portfolio tab merged into Home; keep old deep links (and
+      // any shortcuts) landing on the merged page.
+      if (path == '/portfolio') return '/home';
       return null;
     },
     routes: [
@@ -68,45 +72,59 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/welcome',
-        builder: (context, state) => WelcomePage(
-          continueTo: _safeRoot(
-            state.uri.queryParameters['continue'] ?? '/home',
+        pageBuilder: (context, state) => goldPage(
+          key: state.pageKey,
+          child: WelcomePage(
+            continueTo: _safeRoot(
+              state.uri.queryParameters['continue'] ?? '/home',
+            ),
           ),
         ),
       ),
       GoRoute(
-        path: '/profile',
-        builder: (context, state) => const ProfilePage(),
-      ),
-      GoRoute(
         path: '/settings',
-        builder: (context, state) => const SettingsPage(),
+        pageBuilder: (context, state) =>
+            goldPage(key: state.pageKey, child: const SettingsPage()),
       ),
       GoRoute(
         path: '/transactions/:id',
-        builder: (context, state) =>
-            TransactionDetailPage(transactionId: state.pathParameters['id']!),
+        pageBuilder: (context, state) => goldPage(
+          key: state.pageKey,
+          child: TransactionDetailPage(
+            transactionId: state.pathParameters['id']!,
+          ),
+        ),
       ),
-      GoRoute(path: '/prices', builder: (_, _) => const PricesPage()),
-      GoRoute(path: '/backup', builder: (_, _) => const BackupPage()),
+      GoRoute(
+        path: '/backup',
+        pageBuilder: (context, state) =>
+            goldPage(key: state.pageKey, child: const BackupPage()),
+      ),
       GoRoute(
         path: '/trade/new',
-        builder: (_, state) =>
-            TradeFormPage(sell: state.uri.queryParameters['kind'] == 'sell'),
+        pageBuilder: (context, state) => goldPage(
+          key: state.pageKey,
+          child: TradeFormPage(
+            sell: state.uri.queryParameters['kind'] == 'sell',
+          ),
+        ),
       ),
       GoRoute(
         path: '/trade/:id/edit',
-        builder: (_, state) =>
-            TradeFormPage(transactionId: state.pathParameters['id']),
+        pageBuilder: (context, state) => goldPage(
+          key: state.pageKey,
+          child: TradeFormPage(transactionId: state.pathParameters['id']),
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             GoldShell(navigationShell: navigationShell),
         branches: [
-          _branch('/home', TabKind.home),
-          _branch('/portfolio', TabKind.portfolio),
+          _branch('/prices', TabKind.prices),
           _branch('/transactions', TabKind.transactions),
+          _branch('/home', TabKind.home),
           _branch('/analytics', TabKind.analytics),
+          _branch('/profile', TabKind.profile),
         ],
       ),
     ],
@@ -130,8 +148,8 @@ StatefulShellBranch _branch(String path, TabKind kind) => StatefulShellBranch(
 );
 
 String _safeRoot(String path) {
+  if (path == '/portfolio') return '/home';
   if (path == '/home' ||
-      path == '/portfolio' ||
       path == '/transactions' ||
       path == '/analytics' ||
       path == '/settings' ||
@@ -150,9 +168,32 @@ final class StartupPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       body: Center(
-        child: CircularProgressIndicator(semanticsLabel: text.loading),
+        child: GoldEntrance(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 88,
+                height: 88,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: scheme.primaryContainer,
+                  border: Border.all(color: scheme.outlineVariant),
+                ),
+                child: Icon(
+                  LucideIcons.coins,
+                  size: 40,
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+              const SizedBox(height: 24),
+              CircularProgressIndicator(semanticsLabel: text.loading),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -164,17 +205,32 @@ final class SettingsErrorPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(text.storageFailed),
-            TextButton(
-              onPressed: () => ref.invalidate(preferencesProvider),
-              child: Text(text.retry),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: GoldEntrance(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconBadge(
+                  icon: LucideIcons.cloudOff,
+                  size: 72,
+                  iconSize: 32,
+                  background: scheme.errorContainer,
+                  color: scheme.onErrorContainer,
+                ),
+                const SizedBox(height: 16),
+                Text(text.storageFailed, textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                TextButton(
+                  onPressed: () => ref.invalidate(preferencesProvider),
+                  child: Text(text.retry),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

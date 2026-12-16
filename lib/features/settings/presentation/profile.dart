@@ -3,12 +3,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../app/motion.dart';
+import '../../../app/theme.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../ledger/presentation/trade_ui.dart';
 import '../application/preferences.dart';
 import '../application/profile_photo.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
-  const ProfilePage({super.key});
+  const ProfilePage({super.key, this.embedded = false});
+
+  /// True when hosted as a shell tab: the shell already provides the
+  /// Scaffold/AppBar, so only the body is returned.
+  final bool embedded;
 
   @override
   ConsumerState<ProfilePage> createState() => _ProfilePageState();
@@ -33,50 +40,68 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
       _loadedName = preferences.profileName;
       _name.text = preferences.profileName ?? '';
     }
-    return Scaffold(
-      appBar: AppBar(title: Text(text.profile)),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 640),
-            child: ListView(
-              padding: const EdgeInsetsDirectional.all(16),
-              children: [
-                ProfilePhotoField(filename: preferences?.photoFilename),
-                const SizedBox(height: 24),
-                TextField(
-                  key: const ValueKey('profile-name'),
-                  controller: _name,
-                  textCapitalization: TextCapitalization.words,
-                  maxLength: 80,
-                  decoration: InputDecoration(labelText: text.name),
-                ),
-                const SizedBox(height: 8),
-                FilledButton(
-                  key: const ValueKey('profile-save'),
-                  onPressed: () async {
-                    try {
-                      await ref
-                          .read(preferencesProvider.notifier)
-                          .setProfileName(_name.text);
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(SnackBar(content: Text(text.done)));
-                      }
-                    } catch (_) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context)
-                            .showSnackBar(SnackBar(content: Text(text.failed)));
-                      }
-                    }
-                  },
-                  child: Text(text.save),
-                ),
-              ],
-            ),
+    final body = SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 640),
+          child: ListView(
+            padding: const EdgeInsetsDirectional.all(16),
+            children: [
+              GoldEntrance(
+                child: ProfilePhotoField(filename: preferences?.photoFilename),
+              ),
+              const SizedBox(height: 24),
+              InfoCard(
+                delay: const Duration(milliseconds: 80),
+                children: [
+                  TextField(
+                    key: const ValueKey('profile-name'),
+                    controller: _name,
+                    textCapitalization: TextCapitalization.words,
+                    maxLength: 80,
+                    decoration: InputDecoration(
+                      labelText: text.name,
+                      prefixIcon: const Icon(LucideIcons.user),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    height: 54,
+                    child: FilledButton.icon(
+                      key: const ValueKey('profile-save'),
+                      icon: const Icon(LucideIcons.check),
+                      label: Text(text.save),
+                      onPressed: () async {
+                        try {
+                          await ref
+                              .read(preferencesProvider.notifier)
+                              .setProfileName(_name.text);
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(
+                              context,
+                            ).showSnackBar(SnackBar(content: Text(text.done)));
+                          }
+                        } catch (_) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(text.failed)),
+                            );
+                          }
+                        }
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
+    );
+    if (widget.embedded) return body;
+    return Scaffold(
+      appBar: AppBar(title: Text(text.profile)),
+      body: body,
     );
   }
 }
@@ -92,16 +117,15 @@ class ProfilePhotoField extends ConsumerWidget {
     final status = ref.watch(profilePhotoProvider);
     final controller = ref.read(profilePhotoProvider.notifier);
     final placeholder = Container(
-      width: 88,
-      height: 88,
+      width: 104,
+      height: 104,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Icon(
         LucideIcons.user,
-        size: 40,
+        size: 44,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     );
@@ -113,23 +137,59 @@ class ProfilePhotoField extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Center(
-          child: SizedBox.square(
-            dimension: 88,
-            child: file == null
-                ? placeholder
-                : ClipOval(
-                    child: Image(
-                      image: ResizeImage(
-                        FileImage(file),
-                        width: 256,
-                        height: 256,
-                        policy: ResizeImagePolicy.fit,
+          child: Stack(
+            children: [
+              Container(
+                width: 110,
+                height: 110,
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: goldHeroGradient(context),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+                child: ClipOval(
+                  child: file == null
+                      ? placeholder
+                      : Image(
+                          image: ResizeImage(
+                            FileImage(file),
+                            width: 256,
+                            height: 256,
+                            policy: ResizeImagePolicy.fit,
+                          ),
+                          fit: BoxFit.cover,
+                          semanticLabel: text.profile,
+                          errorBuilder: (_, _, _) => placeholder,
+                        ),
+                ),
+              ),
+              PositionedDirectional(
+                bottom: 2,
+                end: 2,
+                child: ExcludeSemantics(
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Theme.of(context).colorScheme.primary,
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.surface,
+                        width: 2,
                       ),
-                      fit: BoxFit.cover,
-                      semanticLabel: text.profile,
-                      errorBuilder: (_, _, _) => placeholder,
+                    ),
+                    child: Icon(
+                      LucideIcons.camera,
+                      size: 16,
+                      color: Theme.of(context).colorScheme.onPrimary,
                     ),
                   ),
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 12),
