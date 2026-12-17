@@ -213,29 +213,26 @@ class _GoldNavItem extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         if (isCenter)
-          // Slightly larger than the side icons with a small lift, kept
-          // subtle so the circle never covers content above the bar.
-          Transform.translate(
-            offset: const Offset(0, -6),
-            child: Container(
-              width: 54,
-              height: 54,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: goldHeroGradient(context),
-                border: Border.all(color: scheme.outlineVariant),
-                boxShadow: [
-                  BoxShadow(
-                    color: scheme.primary.withValues(
-                      alpha: selected ? 0.35 : 0.18,
-                    ),
-                    blurRadius: 12,
-                    offset: const Offset(0, 4),
+          // Slightly larger than the side icons, but vertically aligned
+          // with them so it never overlaps content above the navigation bar.
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: goldHeroGradient(context),
+              border: Border.all(color: scheme.outlineVariant),
+              boxShadow: [
+                BoxShadow(
+                  color: scheme.primary.withValues(
+                    alpha: selected ? 0.35 : 0.18,
                   ),
-                ],
-              ),
-              child: Icon(icon, size: 24, color: scheme.onPrimaryContainer),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
             ),
+            child: Icon(icon, size: 24, color: scheme.onPrimaryContainer),
           )
         else
           AnimatedContainer(
